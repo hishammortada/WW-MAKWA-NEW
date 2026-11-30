@@ -7,39 +7,191 @@ import { OrdersTab } from '@/components/admin/OrdersTab';
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { ReviewsTab } from '@/components/admin/ReviewsTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
-import { LogOut, ClipboardList, Scissors, Star, BarChart3, Settings as SettingsIcon, Store, ExternalLink } from 'lucide-react';
+import {
+  LogOut,
+  ClipboardList,
+  Scissors,
+  Star,
+  BarChart3,
+  Settings as SettingsIcon,
+  Store,
+  ExternalLink,
+  Lock,
+} from 'lucide-react';
 
 type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings';
 
-export function AdminPage({ onBackToStore }: { onBackToStore: () => void }) {
+export function AdminPage({
+  onBackToStore,
+  initialRecovery = false,
+}: {
+  onBackToStore: () => void;
+  initialRecovery?: boolean;
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('orders');
   const [settings, setSettings] = useState<Settings | null>(null);
 
+  const [recoveryMode, setRecoveryMode] = useState(initialRecovery);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [recoverySuccess, setRecoverySuccess] = useState<string | null>(null);
+  const [recoverySaving, setRecoverySaving] = useState(false);
+
   useEffect(() => {
+    let mounted = true;
+
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
+      if (mounted) {
+        setSession(data.session);
+        setLoading(false);
+      }
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+        setRecoveryError(null);
+        setRecoverySuccess(null);
+      }
     });
-    return () => sub.subscription.unsubscribe();
+
+    return () => {
+      mounted = false;
+      subscription.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (session) {
-      supabase.from('settings').select('*').maybeSingle().then(({ data }) => {
-        setSettings(data as Settings | null);
-      });
+    if (session && !recoveryMode) {
+      supabase
+        .from('settings')
+        .select('*')
+        .maybeSingle()
+        .then(({ data }) => setSettings(data as Settings | null));
     }
-  }, [session]);
+  }, [session, recoveryMode]);
+
+  async function saveNewPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRecoveryError(null);
+    setRecoverySuccess(null);
+
+    if (!session) {
+      setRecoveryError('انتهت صلاحية رابط الاستعادة أو لم يتم التحقق منه. اطلب رابطاً جديداً.');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setRecoveryError('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setRecoveryError('كلمتا المرور غير متطابقتين.');
+      return;
+    }
+
+    setRecoverySaving(true);
+    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+    setRecoverySaving(false);
+
+    if (error) {
+      setRecoveryError(`تعذر تحديث كلمة المرور: ${error.message}`);
+      return;
+    }
+
+    setSession(data.user ? (await supabase.auth.getSession()).data.session : session);
+    setRecoverySuccess('تم تغيير كلمة المرور بنجاح. يمكنك الآن استخدام كلمة المرور الجديدة للدخول.');
+    setNewPassword('');
+    setConfirmPassword('');
+    setRecoveryMode(false);
+  }
 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-navy-950">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-teal-500 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (recoveryMode) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-navy-950 px-4">
+        <div className="w-full max-w-md">
+          <div className="mb-6 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-500/15 ring-1 ring-teal-500/40">
+              <Lock className="h-8 w-8 text-teal-400" />
+            </div>
+            <h1 className="text-2xl font-extrabold text-white">تعيين كلمة مرور جديدة</h1>
+            <p className="mt-1 text-sm text-navy-400">
+              أدخل كلمة مرور جديدة لحساب إدارة WW MAKWA
+            </p>
+          </div>
+
+          <div className="card p-6">
+            <form onSubmit={saveNewPassword} className="space-y-4">
+              <div>
+                <label className="label-field" htmlFor="new-password">كلمة المرور الجديدة</label>
+                <input
+                  id="new-password"
+                  type="password"
+                  className="input-field"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  dir="ltr"
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="label-field" htmlFor="confirm-password">تأكيد كلمة المرور</label>
+                <input
+                  id="confirm-password"
+                  type="password"
+                  className="input-field"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  dir="ltr"
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+
+              {recoveryError && (
+                <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-300">
+                  {recoveryError}
+                </div>
+              )}
+
+              {recoverySuccess && (
+                <div className="rounded-lg border border-teal-500/40 bg-teal-500/10 px-4 py-2.5 text-sm text-teal-300">
+                  {recoverySuccess}
+                </div>
+              )}
+
+              <button type="submit" disabled={recoverySaving} className="btn-primary w-full">
+                {recoverySaving ? 'جارٍ حفظ كلمة المرور...' : 'حفظ كلمة المرور الجديدة'}
+              </button>
+
+              <button
+                type="button"
+                onClick={onBackToStore}
+                className="btn-ghost w-full justify-center text-sm"
+              >
+                العودة إلى المتجر
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     );
   }
@@ -69,26 +221,35 @@ export function AdminPage({ onBackToStore }: { onBackToStore: () => void }) {
               <div className="text-xs text-navy-400" dir="ltr">{session.user.email}</div>
             </div>
           </div>
+
           <div className="flex items-center gap-2">
             <button onClick={onBackToStore} className="btn-ghost text-sm">
               <ExternalLink className="h-4 w-4" /> المتجر
             </button>
             <button
-              onClick={async () => { await supabase.auth.signOut(); setSession(null); }}
+              onClick={async () => {
+                await supabase.auth.signOut();
+                setSession(null);
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500/15 px-3 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/25"
             >
               <LogOut className="h-4 w-4" /> خروج
             </button>
           </div>
         </div>
+
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6">
-          {tabs.map((t) => (
+          {tabs.map((item) => (
             <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${tab === t.id ? 'bg-teal-500 text-navy-950' : 'text-navy-300 hover:bg-navy-800 hover:text-white'}`}
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                tab === item.id
+                  ? 'bg-teal-500 text-navy-950'
+                  : 'text-navy-300 hover:bg-navy-800 hover:text-white'
+              }`}
             >
-              <t.icon className="h-4 w-4" /> {t.label}
+              <item.icon className="h-4 w-4" /> {item.label}
             </button>
           ))}
         </nav>
