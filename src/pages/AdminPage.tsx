@@ -40,15 +40,8 @@ export function AdminPage({
   const [recoverySuccess, setRecoverySuccess] = useState<string | null>(null);
   const [recoverySaving, setRecoverySaving] = useState(false);
 
-  useEffect(() => {
+ useEffect(() => {
     let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) {
-        setSession(data.session);
-        setLoading(false);
-      }
-    });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
@@ -60,7 +53,56 @@ export function AdminPage({
       }
     });
 
+    async function initializeAuth() {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      const isRecovery = hashParams.get('type') === 'recovery';
+
+      if (isRecovery && accessToken && refreshToken) {
+        setRecoveryMode(true);
+
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+
+        if (!mounted) return;
+        setLoading(false);
+
+        if (error || !data.session) {
+          setSession(null);
+          setRecoveryError(
+            تعذر التحقق من رابط الاستعادة: ${error?.message || 'لم يتم إنشاء جلسة صالحة'}
+          );
+          return;
+        }
+
+        setSession(data.session);
+        setRecoveryError(null);
+
+        window.history.replaceState(
+          null,
+          '',
+          ${window.location.pathname}${window.location.search}#/admin/reset
+        );
+        return;
+      }
+
+      const { data } = await supabase.auth.getSession();
+      if (mounted) {
+        setSession(data.session);
+        setLoading(false);
+      }
+    }
+
+    initializeAuth();
+
     return () => {
+      mounted = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []); () => {
       mounted = false;
       subscription.subscription.unsubscribe();
     };
