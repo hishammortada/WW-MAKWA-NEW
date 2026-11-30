@@ -19,7 +19,7 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
     });
     setLoading(false);
     if (err || !data.session) {
-      setError('بيانات الدخول غير صحيحة. تأكد من البريد وكلمة المرور.');
+     setError(`تعذر تسجيل الدخول: ${err?.message || 'لم يُرجع الخادم تفاصيل الخطأ'}`);
       return;
     }
     onAuth();
