@@ -40,21 +40,28 @@ export function AdminPage({
   const [recoverySuccess, setRecoverySuccess] = useState<string | null>(null);
   const [recoverySaving, setRecoverySaving] = useState(false);
 
- useEffect(() => {
+  useEffect(() => {
     let mounted = true;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (!mounted) return;
-      setSession(nextSession);
-      if (event === 'PASSWORD_RECOVERY') {
-        setRecoveryMode(true);
-        setRecoveryError(null);
-        setRecoverySuccess(null);
+    const { data: subscription } = supabase.auth.onAuthStateChange(
+      (event, nextSession) => {
+        if (!mounted) return;
+
+        setSession(nextSession);
+
+        if (event === 'PASSWORD_RECOVERY') {
+          setRecoveryMode(true);
+          setRecoveryError(null);
+          setRecoverySuccess(null);
+        }
       }
-    });
+    );
 
     async function initializeAuth() {
-      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const hashParams = new URLSearchParams(
+        window.location.hash.replace(/^#/, '')
+      );
+
       const accessToken = hashParams.get('access_token');
       const refreshToken = hashParams.get('refresh_token');
       const isRecovery = hashParams.get('type') === 'recovery';
@@ -68,12 +75,15 @@ export function AdminPage({
         });
 
         if (!mounted) return;
+
         setLoading(false);
 
         if (error || !data.session) {
           setSession(null);
           setRecoveryError(
-            تعذر التحقق من رابط الاستعادة: ${error?.message || 'لم يتم إنشاء جلسة صالحة'}
+            `تعذر التحقق من رابط الاستعادة: ${
+              error?.message || 'لم يتم إنشاء جلسة صالحة'
+            }`
           );
           return;
         }
@@ -84,25 +94,27 @@ export function AdminPage({
         window.history.replaceState(
           null,
           '',
-          ${window.location.pathname}${window.location.search}#/admin/reset
+          `${window.location.pathname}${window.location.search}#/admin/reset`
         );
+
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
-      if (mounted) {
-        setSession(data.session);
-        setLoading(false);
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error) {
+        setRecoveryError(`تعذر التحقق من الجلسة: ${error.message}`);
       }
+
+      setSession(data.session);
+      setLoading(false);
     }
 
     initializeAuth();
 
     return () => {
-      mounted = false;
-      subscription.subscription.unsubscribe();
-    };
-  }, []); () => {
       mounted = false;
       subscription.subscription.unsubscribe();
     };
@@ -118,18 +130,25 @@ export function AdminPage({
     }
   }, [session, recoveryMode]);
 
-  async function saveNewPassword(event: React.FormEvent<HTMLFormElement>) {
+  async function saveNewPassword(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
+
     setRecoveryError(null);
     setRecoverySuccess(null);
 
     if (!session) {
-      setRecoveryError('انتهت صلاحية رابط الاستعادة أو لم يتم التحقق منه. اطلب رابطاً جديداً.');
+      setRecoveryError(
+        'جلسة الاستعادة غير موجودة. يرجى فتح رابط استعادة صالح.'
+      );
       return;
     }
 
     if (newPassword.length < 8) {
-      setRecoveryError('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.');
+      setRecoveryError(
+        'كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.'
+      );
       return;
     }
 
@@ -139,16 +158,28 @@ export function AdminPage({
     }
 
     setRecoverySaving(true);
-    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
     setRecoverySaving(false);
 
     if (error) {
-      setRecoveryError(`تعذر تحديث كلمة المرور: ${error.message}`);
+      setRecoveryError(
+        `تعذر تحديث كلمة المرور: ${error.message}`
+      );
       return;
     }
 
-    setSession(data.user ? (await supabase.auth.getSession()).data.session : session);
-    setRecoverySuccess('تم تغيير كلمة المرور بنجاح. يمكنك الآن استخدام كلمة المرور الجديدة للدخول.');
+    const { data: sessionData } = await supabase.auth.getSession();
+
+    setSession(sessionData.session);
+
+    setRecoverySuccess(
+      'تم تغيير كلمة المرور بنجاح.'
+    );
+
     setNewPassword('');
     setConfirmPassword('');
     setRecoveryMode(false);
@@ -170,7 +201,11 @@ export function AdminPage({
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-500/15 ring-1 ring-teal-500/40">
               <Lock className="h-8 w-8 text-teal-400" />
             </div>
-            <h1 className="text-2xl font-extrabold text-white">تعيين كلمة مرور جديدة</h1>
+
+            <h1 className="text-2xl font-extrabold text-white">
+              تعيين كلمة مرور جديدة
+            </h1>
+
             <p className="mt-1 text-sm text-navy-400">
               أدخل كلمة مرور جديدة لحساب إدارة WW MAKWA
             </p>
@@ -179,7 +214,10 @@ export function AdminPage({
           <div className="card p-6">
             <form onSubmit={saveNewPassword} className="space-y-4">
               <div>
-                <label className="label-field" htmlFor="new-password">كلمة المرور الجديدة</label>
+                <label className="label-field" htmlFor="new-password">
+                  كلمة المرور الجديدة
+                </label>
+
                 <input
                   id="new-password"
                   type="password"
@@ -194,7 +232,10 @@ export function AdminPage({
               </div>
 
               <div>
-                <label className="label-field" htmlFor="confirm-password">تأكيد كلمة المرور</label>
+                <label className="label-field" htmlFor="confirm-password">
+                  تأكيد كلمة المرور
+                </label>
+
                 <input
                   id="confirm-password"
                   type="password"
@@ -220,8 +261,14 @@ export function AdminPage({
                 </div>
               )}
 
-              <button type="submit" disabled={recoverySaving} className="btn-primary w-full">
-                {recoverySaving ? 'جارٍ حفظ كلمة المرور...' : 'حفظ كلمة المرور الجديدة'}
+              <button
+                type="submit"
+                disabled={recoverySaving}
+                className="btn-primary w-full"
+              >
+                {recoverySaving
+                  ? 'جارٍ حفظ كلمة المرور...'
+                  : 'حفظ كلمة المرور الجديدة'}
               </button>
 
               <button
@@ -239,10 +286,22 @@ export function AdminPage({
   }
 
   if (!session) {
-    return <AdminLogin onAuth={() => supabase.auth.getSession().then(({ data }) => setSession(data.session))} />;
+    return (
+      <AdminLogin
+        onAuth={() =>
+          supabase.auth
+            .getSession()
+            .then(({ data }) => setSession(data.session))
+        }
+      />
+    );
   }
 
-  const tabs: { id: Tab; label: string; icon: typeof ClipboardList }[] = [
+  const tabs: {
+    id: Tab;
+    label: string;
+    icon: typeof ClipboardList;
+  }[] = [
     { id: 'orders', label: 'الطلبات', icon: ClipboardList },
     { id: 'services', label: 'الخدمات والأسعار', icon: Scissors },
     { id: 'reviews', label: 'التقييمات', icon: Star },
@@ -258,16 +317,25 @@ export function AdminPage({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 ring-1 ring-teal-500/30">
               <Store className="h-5 w-5 text-teal-400" />
             </div>
+
             <div>
-              <div className="font-bold text-white">لوحة تحكم WW MAKWA</div>
-              <div className="text-xs text-navy-400" dir="ltr">{session.user.email}</div>
+              <div className="font-bold text-white">
+                لوحة تحكم WW MAKWA
+              </div>
+              <div className="text-xs text-navy-400" dir="ltr">
+                {session.user.email}
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button onClick={onBackToStore} className="btn-ghost text-sm">
+            <button
+              onClick={onBackToStore}
+              className="btn-ghost text-sm"
+            >
               <ExternalLink className="h-4 w-4" /> المتجر
             </button>
+
             <button
               onClick={async () => {
                 await supabase.auth.signOut();
@@ -291,7 +359,8 @@ export function AdminPage({
                   : 'text-navy-300 hover:bg-navy-800 hover:text-white'
               }`}
             >
-              <item.icon className="h-4 w-4" /> {item.label}
+              <item.icon className="h-4 w-4" />
+              {item.label}
             </button>
           ))}
         </nav>
@@ -302,7 +371,9 @@ export function AdminPage({
         {tab === 'services' && <ServicesTab />}
         {tab === 'reviews' && <ReviewsTab />}
         {tab === 'reports' && <ReportsTab />}
-        {tab === 'settings' && settings && <SettingsTab settings={settings} />}
+        {tab === 'settings' && settings && (
+          <SettingsTab settings={settings} />
+        )}
       </main>
     </div>
   );
