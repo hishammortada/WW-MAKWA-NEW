@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react';
 import { StorePage } from '@/pages/StorePage';
 import { AdminPage } from '@/pages/AdminPage';
 
+function isPasswordRecoveryUrl(): boolean {
+  const search = new URLSearchParams(window.location.search);
+  const hash = window.location.hash;
+  return (
+    search.get('type') === 'recovery' ||
+    search.has('code') ||
+    hash.includes('type=recovery')
+  );
+}
+
 function currentHashRoute(): string {
+  if (isPasswordRecoveryUrl()) return '/admin/reset';
   const h = window.location.hash.replace(/^#/, '');
   return h || '/';
 }
@@ -15,19 +26,33 @@ function App() {
       setRoute(currentHashRoute());
       window.scrollTo(0, 0);
     };
+    const onPopState = () => setRoute(currentHashRoute());
+
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   const isAdmin = route.startsWith('/admin');
 
   function go(path: string) {
-    window.location.hash = path;
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${path}`);
+    setRoute(path);
+    window.scrollTo(0, 0);
   }
 
   if (isAdmin) {
-    return <AdminPage onBackToStore={() => go('/')} />;
+    return (
+      <AdminPage
+        onBackToStore={() => go('/')}
+        initialRecovery={route === '/admin/reset'}
+      />
+    );
   }
+
   return <StorePage />;
 }
 
