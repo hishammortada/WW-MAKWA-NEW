@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  base: '/WW-MAKWA-NEW/',
   plugins: [react()],
   resolve: {
     alias: {
