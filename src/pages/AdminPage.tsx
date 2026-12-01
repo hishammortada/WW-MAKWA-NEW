@@ -7,6 +7,7 @@ import { OrdersTab } from '@/components/admin/OrdersTab';
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { ReviewsTab } from '@/components/admin/ReviewsTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
+import { UserManagementTab } from '@/components/admin/UserManagementTab';
 import {
   LogOut,
   ClipboardList,
@@ -19,7 +20,7 @@ import {
   Lock,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings';
+type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users';
 
 export function AdminPage({
   onBackToStore,
@@ -148,8 +149,9 @@ const [roleError, setRoleError] = useState<string | null>(null);
       if (error) {
         setIsOwner(false);
         setRoleError(`تعذر التحقق من صلاحية المالك: ${error.message}`);
-      } else if (data?.authenticated && data?.is_owner === true) {
+      } else if (data?.authenticated && ['OWNER', 'DEPUTY', 'MANAGER'].includes(data?.role)) {
         setIsOwner(true);
+        setCurrentRole(data.role);
         setRoleError(null);
       } else {
         setIsOwner(false);
@@ -379,6 +381,7 @@ if (!isOwner) {
     { id: 'reviews', label: 'التقييمات', icon: Star },
     { id: 'reports', label: 'التقارير', icon: BarChart3 },
     { id: 'settings', label: 'الإعدادات', icon: SettingsIcon },
+    ...(currentRole === 'OWNER' ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
   ];
 
   return (
@@ -446,6 +449,7 @@ if (!isOwner) {
         {tab === 'settings' && settings && (
           <SettingsTab settings={settings} />
         )}
+        {tab === 'users' && currentRole === 'OWNER' && <UserManagementTab currentRole={currentRole} />}
       </main>
     </div>
   );
