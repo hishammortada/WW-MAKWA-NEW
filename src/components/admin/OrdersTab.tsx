@@ -191,9 +191,8 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
                     <div className="mt-4 flex flex-wrap items-center gap-3">
                       <select
                         className="input-field !w-auto !py-2"
-                        disabled={!canUpdate}
+                        disabled={!canUpdate || updating === o.id}
                         value={o.status}
-                        disabled={updating === o.id}
                         onChange={(e) => changeStatus(o.id, e.target.value as OrderStatus)}
                       >
                         {ORDER_STATUSES.map((s) => (
