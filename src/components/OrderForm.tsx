@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Service, Settings } from '@/types';
 import { formatSDG, generateOrderReference, generateDedupKey, normalizePhone } from '@/lib/format';
@@ -41,6 +41,7 @@ export function OrderForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ reference: string; whatsappUrl: string } | null>(null);
+  const successCardRef = useRef<HTMLDivElement>(null);
 
   const items = services
     .filter((s) => (cart[s.id] ?? 0) > 0)
@@ -127,7 +128,7 @@ export function OrderForm({
     if (notes.trim()) lines.push(`ملاحظات: ${notes.trim()}`);
 
     const text = encodeURIComponent(lines.join('\n'));
-    const whatsappUrl = `https://wa.me/${cleanNumber}?text=${text}`;
+   const whatsappUrl = `whatsapp://send?phone=${cleanNumber}&text=${text}`;
 
     setSubmitting(false);
     setSuccess({ reference, whatsappUrl });
@@ -138,12 +139,19 @@ export function OrderForm({
     setNotes('');
     onClear();
   }
-
+useEffect(() => {
+  if (success) {
+    successCardRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }
+}, [success]);
   if (success) {
     return (
       <section id="order" className="bg-navy-950 py-16 sm:py-20">
         <div className="mx-auto max-w-2xl px-4 text-center sm:px-6">
-          <div className="card p-8 animate-fade-up">
+          <div ref={successCardRef} className="card p-8 animate-fade-up">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-teal-500/15 ring-1 ring-teal-500/40">
               <CheckCircle2 className="h-9 w-9 text-teal-400" />
             </div>
