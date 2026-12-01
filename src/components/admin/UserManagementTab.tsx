@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { Loader2, Plus, RefreshCw, Trash2, Shield, Users } from 'lucide-react';
+
+type Role = 'OWNER' | 'DEPUTY' | 'MANAGER' | 'EMPLOYEE';
+type StaffUser = { id: string; email: string | null; role: Role; permissions: string[] };
+const permissionOptions = [
+  { id: 'orders.view', label: 'عرض الطلبات' },
+  { id: 'orders.update', label: 'تحديث حالة الطلبات' },
+  { id: 'orders.delete', label: 'حذف الطلبات' },
+  { id: 'services.manage', label: 'إدارة الخدمات والأسعار' },
+  { id: 'reviews.manage', label: 'إدارة التقييمات' },
+  { id: 'settings.manage', label: 'إدارة الإعدادات' },
+];
+
+export function UserManagementTab({ currentRole }: { currentRole: Role }) {
+  const [users, setUsers] = useState<StaffUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<Role>(currentRole === 'OWNER' ? 'DEPUTY' : currentRole === 'DEPUTY' ? 'MANAGER' : 'EMPLOYEE');
+  const [permissions, setPermissions] = useState<string[]>(['orders.view', 'orders.update']);
+
+  const allowedRoles: Role[] = currentRole === 'OWNER'
+    ? ['DEPUTY', 'MANAGER', 'EMPLOYEE']
+    : currentRole === 'DEPUTY' ? ['MANAGER', 'EMPLOYEE'] : ['EMPLOYEE'];
+  const allowedPermissions = currentRole === 'MANAGER'
+    ? permissionOptions.filter(p => ['orders.view', 'orders.update', 'services.manage', 'reviews.manage'].includes(p.id))
+    : permissionOptions;
+
+  async function call(action: string, payload: Record<string, unknown> = {}) {
+    const { data, error: invokeError } = await supabase.functions.invoke('manage-users', { body: { action, ...payload } });
+    if (invokeError) throw new Error(invokeError.message);
+    if (data?.error) throw new Error(data.error);
+    return data;
+  }
+
+  async function loadUsers() {
+    setLoading(true); setError('');
+    try {
+      const data = await call('list');
+      setUsers(Array.isArray(data.users) ? data.users : []);
+    } catch (e) { setError(e instanceof Error ? e.message : 'تعذر تحميل المستخدمين'); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => { void loadUsers(); }, []);
+
+  async function createUser(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      await call('create', { email: email.trim(), password, role, permissions });
+      setEmail(''); setPassword(''); setNotice('تم إنشاء الحساب وتعيين صلاحياته.');
+      await loadUsers();
+    } catch (e) { setError(e instanceof Error ? e.message : 'تعذر إنشاء الحساب'); }
+    finally { setSaving(false); }
+  }
+
+  async function changeRole(user: StaffUser, nextRole: Role) {
+    setError(''); setNotice('');
+    try { await call('change_role', { user_id: user.id, role: nextRole }); setNotice('تم تحديث الدور.'); await loadUsers(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'تعذر تحديث الدور'); }
+  }
+
+  async function changePermissions(user: StaffUser, permission: string, checked: boolean) {
+    const next = checked ? [...user.permissions, permission] : user.permissions.filter(p => p !== permission);
+    setError('');
+    try { await call('set_permissions', { user_id: user.id, permissions: next }); setUsers(old => old.map(u => u.id === user.id ? { ...u, permissions: next } : u)); }
+    catch (e) { setError(e instanceof Error ? e.message : 'تعذر تحديث الصلاحيات'); }
+  }
+
+  async function removeUser(user: StaffUser) {
+    if (!window.confirm(`هل تريد حذف حساب ${user.email ?? 'هذا المستخدم'} نهائياً؟`)) return;
+    setError(''); setNotice('');
+    try { await call('delete', { user_id: user.id }); setNotice('تم حذف الحساب.'); await loadUsers(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'تعذر حذف الحساب'); }
+  }
+
+  return <section className="space-y-6" dir="rtl">
+    <div className="flex items-center justify-between gap-3">
+      <div><h2 className="text-xl font-bold text-white">إدارة المستخدمين والصلاحيات</h2><p className="mt-1 text-sm text-navy-400">إنشاء حسابات الإدارة وتحديد أدوارها.</p></div>
+      <button onClick={() => void loadUsers()} className="btn-ghost"><RefreshCw className="h-4 w-4" /> تحديث</button>
+    </div>
+    {error && <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
+    {notice && <p className="rounded-lg border border-teal-500/40 bg-teal-500/10 p-3 text-sm text-teal-300">{notice}</p>}
+    <form onSubmit={createUser} className="card space-y-4 p-5">
+      <h3 className="flex items-center gap-2 font-bold text-white"><Plus className="h-4 w-4" /> إضافة مستخدم</h3>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="text-sm text-navy-300">البريد الإلكتروني<input className="input-field mt-1" type="email" required value={email} onChange={e=>setEmail(e.target.value)} dir="ltr" /></label>
+        <label className="text-sm text-navy-300">كلمة المرور<input className="input-field mt-1" type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} dir="ltr" /></label>
+        <label className="text-sm text-navy-300">الدور<select className="input-field mt-1" value={role} onChange={e=>setRole(e.target.value as Role)}>{allowedRoles.map(r=><option key={r} value={r}>{({DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[r]}</option>)}</select></label>
+      </div>
+      <div><p className="mb-2 text-sm font-medium text-navy-300">الصلاحيات</p><div className="grid gap-2 sm:grid-cols-2">{allowedPermissions.map(p=><label key={p.id} className="flex items-center gap-2 text-sm text-navy-200"><input type="checkbox" checked={permissions.includes(p.id)} onChange={e=>setPermissions(old=>e.target.checked?[...old,p.id]:old.filter(x=>x!==p.id))} />{p.label}</label>)}</div></div>
+      <button disabled={saving} className="btn-primary" type="submit">{saving?<Loader2 className="h-4 w-4 animate-spin" />:<Plus className="h-4 w-4" />} إنشاء الحساب</button>
+    </form>
+    <div className="card overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-navy-800 p-4 text-white"><Users className="h-5 w-5 text-teal-400" /><h3 className="font-bold">الحسابات الحالية</h3></div>
+      {loading ? <div className="flex justify-center p-8"><Loader2 className="h-7 w-7 animate-spin text-teal-400" /></div> : users.length === 0 ? <p className="p-6 text-sm text-navy-400">لا توجد حسابات إضافية.</p> :
+        <div className="divide-y divide-navy-800">{users.map(user=><article key={user.id} className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium text-white" dir="ltr">{user.email ?? 'بريد غير متاح'}</p><p className="mt-1 flex items-center gap-1 text-xs text-navy-400"><Shield className="h-3 w-3" />{({OWNER:'المالك',DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[user.role]}</p></div>
+          <div className="flex items-center gap-2">{user.role !== 'OWNER' && currentRole !== 'MANAGER' && <select aria-label="تغيير الدور" className="input-field !w-auto !py-2" value={user.role} onChange={e=>void changeRole(user,e.target.value as Role)}>{(currentRole==='OWNER'?['DEPUTY','MANAGER','EMPLOYEE']:['MANAGER','EMPLOYEE']).map(r=><option key={r} value={r}>{({DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[r]}</option>)}</select>}
+          {user.role !== 'OWNER' && <button onClick={()=>void removeUser(user)} className="rounded-lg p-2 text-rose-300 hover:bg-rose-500/10" title="حذف الحساب"><Trash2 className="h-4 w-4" /></button>}</div></div>
+          {user.role !== 'OWNER' && <div className="flex flex-wrap gap-x-4 gap-y-2">{allowedPermissions.map(p=><label key={p.id} className="flex items-center gap-2 text-xs text-navy-300"><input type="checkbox" checked={user.permissions.includes(p.id)} onChange={e=>void changePermissions(user,p.id,e.target.checked)} />{p.label}</label>)}</div>}
+        </article>)}</div>}
+    </div>
+  </section>;
+}
