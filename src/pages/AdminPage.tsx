@@ -151,7 +151,7 @@ const [roleError, setRoleError] = useState<string | null>(null);
       if (error) {
         setIsOwner(false);
         setRoleError(`تعذر التحقق من صلاحية المالك: ${error.message}`);
-      } else if (data?.authenticated && ['OWNER', 'DEPUTY', 'MANAGER'].includes(data?.role)) {
+      } else if (data?.authenticated && ['OWNER', 'DEPUTY', 'MANAGER', 'EMPLOYEE'].includes(data?.role)) {
         setIsOwner(true);
         setCurrentRole(data.role);
         setPermissions(Array.isArray(data.permissions) ? data.permissions : []);
@@ -385,10 +385,10 @@ if (!isOwner) {
     ...(can('reviews.manage') ? [{ id: 'reviews' as Tab, label: 'التقييمات', icon: Star }] : []),
     ...(can('orders.view') ? [{ id: 'reports' as Tab, label: 'التقارير', icon: BarChart3 }] : []),
     ...(can('settings.manage') ? [{ id: 'settings' as Tab, label: 'الإعدادات', icon: SettingsIcon }] : []),
-    ...(can('users.manage') ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
+    ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
   ];
 
-  if (!tabs.some(item => item.id === tab)) setTab(tabs[0]?.id ?? 'orders');
+  useEffect(() => { if (!tabs.some(item => item.id === tab)) setTab(tabs[0]?.id ?? 'orders'); }, [currentRole, permissions.join(','), tab]);
 
   return (
     <div className="min-h-screen bg-navy-950">
@@ -448,12 +448,12 @@ if (!isOwner) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {tab === 'orders' && can('orders.view') && <OrdersTab />}
+        {tab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
         {tab === 'services' && can('services.manage') && <ServicesTab />}
         {tab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
         {tab === 'reports' && can('orders.view') && <ReportsTab />}
         {tab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
-        {tab === 'users' && can('users.manage') && <UserManagementTab currentRole={currentRole} />}
+        {tab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
       </main>
     </div>
   );
