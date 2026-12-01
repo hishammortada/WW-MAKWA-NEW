@@ -32,6 +32,9 @@ export function AdminPage({
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('orders');
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [roleChecking, setRoleChecking] = useState(false);
+const [isOwner, setIsOwner] = useState<boolean | null>(null);
+const [roleError, setRoleError] = useState<string | null>(null);
 
   const [recoveryMode, setRecoveryMode] = useState(initialRecovery);
   const [newPassword, setNewPassword] = useState('');
@@ -129,6 +132,43 @@ export function AdminPage({
         .then(({ data }) => setSettings(data as Settings | null));
     }
   }, [session, recoveryMode]);
+
+  useEffect(() => {
+  if (!session || recoveryMode) return;
+
+  let active = true;
+  setRoleChecking(true);
+  setIsOwner(null);
+  setRoleError(null);
+
+  supabase.functions.invoke('manage-users')
+    .then(({ data, error }) => {
+      if (!active) return;
+
+      if (error) {
+        setIsOwner(false);
+        setRoleError(`تعذر التحقق من صلاحية المالك: ${error.message}`);
+      } else if (data?.authenticated && data?.is_owner === true) {
+        setIsOwner(true);
+        setRoleError(null);
+      } else {
+        setIsOwner(false);
+        setRoleError('هذا الحساب لا يملك صلاحية OWNER في لوحة الإدارة.');
+      }
+
+      setRoleChecking(false);
+    })
+    .catch((error) => {
+      if (!active) return;
+      setIsOwner(false);
+      setRoleError('حدث خطأ أثناء التحقق من صلاحية المالك.');
+      setRoleChecking(false);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [session, recoveryMode]);
 
   async function saveNewPassword(
     event: React.FormEvent<HTMLFormElement>
@@ -296,7 +336,39 @@ export function AdminPage({
       />
     );
   }
+if (roleChecking || isOwner === null) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-navy-950">
+      <div className="text-center">
+        <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-teal-500 border-t-transparent" />
+        <p className="text-sm text-navy-300">جارٍ التحقق من صلاحية المالك...</p>
+      </div>
+    </div>
+  );
+}
 
+if (!isOwner) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-navy-950 px-4">
+      <div className="w-full max-w-md rounded-2xl border border-rose-500/30 bg-navy-900 p-6 text-center">
+        <h1 className="mb-3 text-xl font-bold text-white">لا توجد صلاحية للدخول</h1>
+        <p className="mb-5 text-sm text-rose-300">
+          {roleError || 'تعذر التحقق من صلاحية هذا الحساب.'}
+        </p>
+        <button
+          onClick={async () => {
+            await supabase.auth.signOut();
+            setSession(null);
+            setIsOwner(null);
+          }}
+          className="btn-primary w-full"
+        >
+          تسجيل الخروج
+        </button>
+      </div>
+    </div>
+  );
+}
   const tabs: {
     id: Tab;
     label: string;
