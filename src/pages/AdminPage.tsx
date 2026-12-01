@@ -35,6 +35,7 @@ export function AdminPage({
   const [settings, setSettings] = useState<Settings | null>(null);
   const [roleChecking, setRoleChecking] = useState(false);
 const [isOwner, setIsOwner] = useState<boolean | null>(null);
+const [currentRole, setCurrentRole] = useState<'OWNER' | 'DEPUTY' | 'MANAGER' | 'EMPLOYEE'>('OWNER');
 const [roleError, setRoleError] = useState<string | null>(null);
 
   const [recoveryMode, setRecoveryMode] = useState(initialRecovery);
