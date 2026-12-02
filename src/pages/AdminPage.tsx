@@ -388,7 +388,7 @@ if (!isOwner) {
     ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
   ];
 
-  useEffect(() => { if (!tabs.some(item => item.id === tab)) setTab(tabs[0]?.id ?? 'orders'); }, [currentRole, permissions.join(','), tab]);
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : (tabs[0]?.id ?? 'orders');
 
   return (
     <div className="min-h-screen bg-navy-950">
@@ -435,7 +435,7 @@ if (!isOwner) {
               key={item.id}
               onClick={() => setTab(item.id)}
               className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                tab === item.id
+                activeTab === item.id
                   ? 'bg-teal-500 text-navy-950'
                   : 'text-navy-300 hover:bg-navy-800 hover:text-white'
               }`}
@@ -448,12 +448,12 @@ if (!isOwner) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {tab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
-        {tab === 'services' && can('services.manage') && <ServicesTab />}
-        {tab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
-        {tab === 'reports' && can('orders.view') && <ReportsTab />}
-        {tab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
-        {tab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
+        {activeTab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
+        {activeTab === 'services' && can('services.manage') && <ServicesTab />}
+        {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
+        {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
+        {activeTab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
+        {activeTab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
       </main>
     </div>
   );
