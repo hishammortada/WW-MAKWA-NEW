@@ -43,13 +43,16 @@ export default {
       const { data: ownPermissions, error: ownPermissionsError } = await ctx.supabase
         .from("user_permissions").select("permission").eq("user_id", actorId);
       if (ownPermissionsError) return reply({ error: "Permission verification failed" }, 500);
+      const rolePermissions = actorRole === "OWNER"
+        ? permissionCatalog
+        : actorRole === "DEPUTY"
+          ? managerEmployeePermissions
+          : (ownPermissions ?? []).map((p) => p.permission);
       return reply({
         authenticated: true,
         role: actorRole,
         is_owner: actorRole === "OWNER",
-        permissions: ["OWNER", "DEPUTY"].includes(actorRole)
-          ? permissionCatalog
-          : (ownPermissions ?? []).map((p) => p.permission),
+        permissions: rolePermissions,
       });
     }
 
@@ -92,7 +95,7 @@ export default {
         return reply({ error: "Deputies may create managers and employees only" }, 403);
       if (actorRole === "MANAGER" && role !== "EMPLOYEE")
         return reply({ error: "Managers may create employees only" }, 403);
-      const allowed = actorRole === "MANAGER" ? managerEmployeePermissions : permissionCatalog;
+      const allowed = actorRole === "OWNER" ? permissionCatalog : managerEmployeePermissions;
       if (permissions.some((p: string) => !allowed.includes(p)))
         return reply({ error: "One or more permissions are not allowed" }, 403);
 
