@@ -416,6 +416,21 @@ if (!isOwner) {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={async () => {
+                const first = window.prompt('أدخل كلمة المرور الجديدة (8 أحرف على الأقل):');
+                if (first === null) return;
+                if (first.length < 8) { window.alert('كلمة المرور يجب أن تكون 8 أحرف على الأقل.'); return; }
+                const second = window.prompt('أعد إدخال كلمة المرور للتأكيد:');
+                if (second === null) return;
+                if (first !== second) { window.alert('كلمتا المرور غير متطابقتين.'); return; }
+                const { error } = await supabase.auth.updateUser({ password: first });
+                window.alert(error ? `تعذر تغيير كلمة المرور: ${error.message}` : 'تم تغيير كلمة مرور حسابك بنجاح.');
+              }}
+              className="btn-ghost text-sm"
+            >
+              تغيير كلمة المرور
+            </button>
+            <button
               onClick={onBackToStore}
               className="btn-ghost text-sm"
             >
