@@ -39,6 +39,7 @@ export interface Order {
   customer_name: string;
   customer_phone: string;
   customer_address: string;
+  customer_location: string | null;
   notes: string | null;
   total_amount: number;
   total_items: number;
