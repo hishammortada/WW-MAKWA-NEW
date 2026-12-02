@@ -30,4 +30,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check manage-users Edge Function
-        run: deno check --node-modules-dir=auto --no-lock supabase/functions/manage-users/index.ts
+        run: deno check --node-modules-dir=auto --minimum-dependency-age=0 --no-lock supabase/functions/manage-users/index.ts
