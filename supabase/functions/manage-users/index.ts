@@ -192,11 +192,16 @@ export default {
     }
 
     if (action === "update_profile") {
-      if (actorRole !== "OWNER") return reply({ error: "Only the owner may change staff passwords or profiles" }, 403);
+      if (actorRole !== "OWNER" && actorRole !== "DEPUTY") return reply({ error: "Only the owner or deputy may change staff passwords or profiles" }, 403);
       const targetId = String(body.user_id ?? "");
       const password = typeof body.password === "string" ? body.password : "";
       const fullName = typeof body.full_name === "string" ? body.full_name.trim() : undefined;
       if (!targetId || (!password && fullName === undefined)) return reply({ error: "A user and a profile change are required" }, 400);
+      const { data: targetRoleRow, error: targetRoleError } = await admin.from("user_roles")
+        .select("role").eq("user_id", targetId).maybeSingle();
+      if (targetRoleError || !targetRoleRow) return reply({ error: "User not found" }, 404);
+      if (targetRoleRow.role === "OWNER" || (actorRole === "DEPUTY" && targetRoleRow.role === "DEPUTY"))
+        return reply({ error: "Deputies cannot change owner or deputy passwords" }, 403);
       if (password && password.length < 8) return reply({ error: "Password must be at least 8 characters" }, 400);
       if (fullName !== undefined && (!fullName || fullName.length > 100)) return reply({ error: "Name must be between 1 and 100 characters" }, 400);
       const attributes: Record<string, unknown> = {};
