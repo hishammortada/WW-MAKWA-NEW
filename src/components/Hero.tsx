@@ -4,16 +4,18 @@ import { ChevronDown, Shirt } from 'lucide-react';
 export function Hero({ settings }: { settings: Settings }) {
   return (
     <section id="top" className="relative overflow-hidden bg-navy-950">
-      <div className="absolute inset-0">
-        <img
-          src={settings.hero_image_url || 'https://images.unsplash.com/photo-1582735689369-4fe9db08a297?auto=format&fit=crop&w=1600&q=80'}
-          alt="كي الملابس"
-          className="h-full w-full object-cover opacity-30"
-          loading="eager"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/80 to-navy-950" />
-        <div className="absolute inset-0 bg-gradient-to-l from-teal-950/30 to-transparent" />
-      </div>
+      {settings.hero_image_visible !== false && (
+        <div className="absolute inset-0">
+          <img
+            src={settings.hero_image_url || 'https://images.unsplash.com/photo-1582735689369-4fe9db08a297?auto=format&fit=crop&w=1600&q=80'}
+            alt="كي الملابس"
+            className="h-full w-full object-cover opacity-30"
+            loading="eager"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/80 to-navy-950" />
+          <div className="absolute inset-0 bg-gradient-to-l from-teal-950/30 to-transparent" />
+        </div>
+      )}
 
       <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 md:py-36">
         <div className="max-w-2xl animate-fade-up">
