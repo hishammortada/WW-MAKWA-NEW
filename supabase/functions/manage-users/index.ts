@@ -67,7 +67,11 @@ export default {
         .select("user_id, role").order("created_at");
       if (error) return reply({ error: "Could not list roles" }, 500);
       const visible = (roleRows ?? []).filter((r: any) =>
-        actorRole === "MANAGER" ? r.role === "EMPLOYEE" : r.role !== "OWNER" || r.user_id === actorId
+        actorRole === "OWNER"
+          ? true
+          : actorRole === "DEPUTY"
+            ? ["MANAGER", "EMPLOYEE"].includes(r.role)
+            : r.role === "EMPLOYEE"
       );
       const ids = visible.map((r: any) => r.user_id);
       const [{ data: perms, error: permError }, { data: authData, error: authError }] = await Promise.all([
@@ -136,7 +140,9 @@ export default {
         return reply({ error: "Managers may manage employee permissions only" }, 403);
       if (actorRole === "DEPUTY" && target.role === "DEPUTY")
         return reply({ error: "Only the owner may manage a deputy's permissions" }, 403);
-      const allowed = actorRole === "OWNER" ? permissionCatalog : managerEmployeePermissions;
+      const allowed = actorRole === "OWNER"
+        ? permissionCatalog
+        : actorRole === "DEPUTY" ? deputyPermissions : managerEmployeePermissions;
       if (permissions.some((p: string) => !allowed.includes(p)))
         return reply({ error: "One or more permissions are not allowed" }, 403);
       const { error: replaceError } = await admin.rpc("replace_user_permissions", {
