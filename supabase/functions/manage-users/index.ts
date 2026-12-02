@@ -1,4 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,8 +59,18 @@ export default {
       });
     }
 
-    const admin = ctx.supabaseAdmin;
-    if (!admin) return reply({ error: "Secure admin client unavailable" }, 500);
+    // Create the privileged client only inside the Edge Function runtime.
+    // The service-role key is read from Supabase's server-side environment and
+    // is never sent to the browser.
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error("manage-users: required server environment is unavailable");
+      return reply({ error: "Secure admin client is not configured" }, 500);
+    }
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     if (!["OWNER", "DEPUTY", "MANAGER"].includes(actorRole)) return reply({ error: "Forbidden" }, 403);
 
     if (action === "list") {
