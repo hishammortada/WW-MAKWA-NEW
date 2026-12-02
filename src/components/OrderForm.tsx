@@ -37,6 +37,9 @@ export function OrderForm({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [customerLocation, setCustomerLocation] = useState<string | null>(null);
+  const [locationStatus, setLocationStatus] = useState('');
+  const [locating, setLocating] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +51,33 @@ export function OrderForm({
     .map((s) => ({ service: s, quantity: cart[s.id] }));
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
   const totalAmount = items.reduce((sum, i) => sum + i.service.price * i.quantity, 0);
+
+  function captureLocation() {
+    if (!navigator.geolocation) {
+      setLocationStatus('هذا المتصفح لا يدعم تحديد الموقع.');
+      return;
+    }
+    setLocating(true);
+    setLocationStatus('جارٍ تحديد موقعك...');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setCustomerLocation(`https://www.google.com/maps?q=${latitude},${longitude}`);
+        setLocationStatus('تم تحديد موقعك بنجاح.');
+        setLocating(false);
+      },
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'لم تسمح بالوصول إلى الموقع. يمكنك السماح من إعدادات المتصفح والمحاولة مجدداً.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'تعذر تحديد الموقع حالياً. تحقق من تشغيل خدمة الموقع.'
+            : 'انتهت مهلة تحديد الموقع. حاول مرة أخرى.';
+        setLocationStatus(message);
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,6 +105,7 @@ export function OrderForm({
         customer_name: name.trim(),
         customer_phone: normalizePhone(phone),
         customer_address: address.trim(),
+        customer_location: customerLocation,
         notes: notes.trim() || null,
         total_amount: totalAmount,
         total_items: totalItems,
@@ -125,6 +156,7 @@ export function OrderForm({
     lines.push(`الاسم: ${name.trim()}`);
     lines.push(`الهاتف: ${normalizePhone(phone)}`);
     lines.push(`العنوان: ${address.trim()}`);
+    if (customerLocation) lines.push(`موقع العميل على الخريطة: ${customerLocation}`);
     if (notes.trim()) lines.push(`ملاحظات: ${notes.trim()}`);
 
     const text = encodeURIComponent(lines.join('\n'));
@@ -136,6 +168,8 @@ export function OrderForm({
     setName('');
     setPhone('');
     setAddress('');
+    setCustomerLocation(null);
+    setLocationStatus('');
     setNotes('');
     onClear();
   }
@@ -292,6 +326,15 @@ useEffect(() => {
                 placeholder="الحي / الشارع / علامة مميزة"
                 required
               />
+            </div>
+            <div className="sm:col-span-2 rounded-xl border border-navy-700 bg-navy-900/40 p-4">
+              <div className="mb-2 font-semibold text-white">موقعك على الخريطة (اختياري)</div>
+              <p className="mb-3 text-sm text-navy-300">اضغط لتحديد موقع استلام الملابس بدقة، وسيصل الرابط إلينا مع طلبك.</p>
+              <button type="button" onClick={captureLocation} disabled={locating} className="btn-secondary">
+                {locating ? 'جارٍ تحديد الموقع...' : customerLocation ? 'إعادة تحديد موقعي' : 'تحديد موقعي على الخريطة'}
+              </button>
+              {locationStatus && <p className="mt-2 text-sm text-teal-300" role="status">{locationStatus}</p>}
+              {customerLocation && <a className="mt-2 block text-sm text-teal-400 underline" href={customerLocation} target="_blank" rel="noreferrer">عرض موقعي المحدد على الخريطة</a>}
             </div>
             <div className="sm:col-span-2">
               <label className="label-field" htmlFor="notes">ملاحظات (اختياري)</label>
