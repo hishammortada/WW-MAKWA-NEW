@@ -29,7 +29,9 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
     : currentRole === 'DEPUTY' ? ['MANAGER', 'EMPLOYEE'] : ['EMPLOYEE'];
   const allowedPermissions = currentRole === 'OWNER'
     ? permissionOptions
-    : permissionOptions.filter(p => ['orders.view', 'orders.update', 'services.manage', 'reviews.manage'].includes(p.id));
+    : currentRole === 'DEPUTY'
+      ? permissionOptions.filter(p => p.id !== 'settings.manage')
+      : permissionOptions.filter(p => ['orders.view', 'orders.update'].includes(p.id));
 
   async function call(action: string, payload: Record<string, unknown> = {}) {
     const { data, error: invokeError } = await supabase.functions.invoke('manage-users', { body: { action, ...payload } });
