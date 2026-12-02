@@ -113,39 +113,64 @@ export function PieceTrackingTab({ canUpdate = true }: { canUpdate?: boolean }) 
       (p.orders?.reference||'').toLowerCase().includes(q) ||
       (p.orders?.customer_name||'').toLowerCase().includes(q);
   }).sort((a,b)=>(a.order_id||'').localeCompare(b.order_id||'') || a.piece_number-b.piece_number);
-  return <div>
-    <div className="mb-4 flex flex-wrap gap-3">
-      <div className="relative min-w-[220px] flex-1"><Search className="absolute right-3 top-3 h-4 w-4 text-navy-400"/>
-        <input className="input-field !pr-9" placeholder="بحث برقم الطلب أو العميل أو الباركود" value={search} onChange={e=>setSearch(e.target.value)}/>
+  const grouped = useMemo(() => {
+    const groups = new Map<string, Piece[]>();
+    filtered.forEach(piece => {
+      const key = piece.order_id || piece.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(piece);
+    });
+    return Array.from(groups.entries());
+  }, [filtered]);
+
+  return <div className="space-y-4">
+    <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="relative min-w-0 flex-1">
+        <Search className="absolute right-3 top-3 h-4 w-4 text-navy-400"/>
+        <input className="input-field w-full !pr-9" placeholder="بحث برقم الطلب أو العميل أو الباركود" value={search} onChange={e=>setSearch(e.target.value)}/>
       </div>
-      <button className="btn-secondary" onClick={()=>void load()}><ScanLine className="h-4 w-4"/> تحديث القائمة</button>
+      <button className="btn-secondary justify-center" onClick={()=>void load()}><ScanLine className="h-4 w-4"/> تحديث القائمة</button>
     </div>
-    {message&&<div role="status" className="mb-4 rounded-lg border border-teal-500/30 bg-teal-500/10 p-3 text-sm text-teal-200">{message}</div>}
+    {message&&<div role="status" className="rounded-lg border border-teal-500/30 bg-teal-500/10 p-3 text-sm text-teal-200">{message}</div>}
     {loading?<div className="flex justify-center py-10"><Loader2 className="h-8 w-8 animate-spin text-teal-400"/></div>:
-      <div className="space-y-3">{filtered.map((piece,index)=><div key={piece.id} className="card flex flex-col gap-3 p-4 md:flex-row md:items-center">
-        {index===0 || filtered[index-1].order_id!==piece.order_id ? <div className="w-full rounded-lg border border-teal-500/30 bg-teal-500/5 p-3 md:basis-full">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><div className="font-bold text-white">الطلب {piece.orders?.reference||'—'} · {piece.orders?.customer_name||'عميل'}</div>
-              <div className="text-xs text-navy-300">مجموعة واحدة لجميع قطع هذا الطلب · {filtered.filter(p=>p.order_id===piece.order_id).length} قطعة</div></div>
-            <div className="text-sm text-teal-300">{filtered.filter(p=>p.order_id===piece.order_id && ['out_for_delivery','delivered'].includes(p.stage)).length} جاهزة من أصل {filtered.filter(p=>p.order_id===piece.order_id).length}</div>
+      grouped.length===0?<div className="rounded-xl border border-navy-700 p-8 text-center text-navy-300">لا توجد قطع مطابقة للبحث.</div>:
+      <div className="space-y-5">{grouped.map(([orderId, orderPieces])=>{
+        const first=orderPieces[0];
+        const readyCount=orderPieces.filter(p=>['out_for_delivery','delivered'].includes(p.stage)).length;
+        return <section key={orderId} className="overflow-hidden rounded-xl border border-navy-700 bg-navy-900/30">
+          <header className="flex flex-col gap-2 border-b border-teal-500/20 bg-teal-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="font-bold text-white">الطلب {first.orders?.reference||'—'}</div>
+              <div className="text-sm text-navy-300">{first.orders?.customer_name||'عميل'} · {orderPieces.length} قطعة</div>
+            </div>
+            <div className="text-sm font-semibold text-teal-300">{readyCount} جاهزة أو مسلّمة من أصل {orderPieces.length}</div>
+          </header>
+          <div className="divide-y divide-navy-700/70">
+            {orderPieces.map(piece=><article key={piece.id} className="grid min-w-0 grid-cols-1 gap-3 p-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,auto)] xl:items-center">
+              <div className="min-w-0 space-y-1">
+                <div className="font-semibold text-white">{piece.order_items?.service_name_ar||'قطعة'} · القطعة #{piece.piece_number}</div>
+                <div className="text-xs text-navy-300">{STAGES.find(s=>s[0]===piece.stage)?.[1]||piece.stage}{piece.location? ` · الموقع: ${piece.location}`:''}</div>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {piece.barcode_active?<Barcode value={piece.barcode_token}/>:<span className="text-xs text-rose-300">الباركود متوقف - السجل محفوظ</span>}
+                  <span className="break-all text-xs text-navy-500" dir="ltr">{piece.barcode_token}</span>
+                </div>
+                {piece.delivered_at&&<div className="text-xs text-navy-400">التسليم: {new Date(piece.delivered_at).toLocaleString('ar')} · انتهاء الصلاحية: {piece.barcode_expires_at?new Date(piece.barcode_expires_at).toLocaleString('ar'):''}</div>}
+                <details className="pt-1 text-xs text-navy-300">
+                  <summary className="cursor-pointer">السجل التاريخي ({piece.piece_tracking_events?.length||0})</summary>
+                  <div className="mt-2 space-y-1">{(piece.piece_tracking_events||[]).sort((a,b)=>new Date(b.scanned_at).getTime()-new Date(a.scanned_at).getTime()).map((event,index)=><div key={index} className="border-r border-navy-700 pr-2">{STAGES.find(s=>s[0]===event.stage)?.[1]||event.stage} · {new Date(event.scanned_at).toLocaleString('ar')} {event.location? `· ${event.location}`:''} {event.note? `· ${event.note}`:''}</div>)}</div>
+                </details>
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:w-[430px]">
+                <input className="input-field min-w-0 !w-full !py-2" placeholder="الموقع / الرف" value={location[piece.id]??piece.location??''} onChange={e=>setLocation(v=>({...v,[piece.id]:e.target.value}))}/>
+                <select className="input-field min-w-0 !w-full !py-2" disabled={!canUpdate||!piece.barcode_active} value={stage[piece.id]||piece.stage} onChange={e=>setStage(v=>({...v,[piece.id]:e.target.value}))}>
+                  {STAGES.map(s=><option key={s[0]} value={s[0]}>{s[1]}</option>)}
+                </select>
+                <button className="btn-primary justify-center !py-2" disabled={!canUpdate||!piece.barcode_active||busy===piece.id} onClick={()=>void updatePiece(piece)}>{busy===piece.id?'جارٍ الحفظ...':'تسجيل الحركة'}</button>
+                <button className="btn-secondary justify-center !py-2" disabled={!piece.barcode_active} onClick={()=>printLabel(piece)}><Printer className="h-4 w-4"/> طباعة الملصق</button>
+              </div>
+            </article>)}
           </div>
-        </div> : null}
-        <div className="min-w-0 flex-1">
-          <div className="font-bold text-white">{piece.orders?.reference||'طلب'} · {piece.order_items?.service_name_ar||'قطعة'} #{piece.piece_number}</div>
-          <div className="text-sm text-navy-300">{piece.orders?.customer_name||''} · {STAGES.find(s=>s[0]===piece.stage)?.[1]||piece.stage}</div>
-          <div className="mt-2">{piece.barcode_active?<Barcode value={piece.barcode_token}/>:<span className="text-xs text-rose-300">الباركود متوقف - السجل محفوظ</span>}</div>
-          <div className="mt-1 break-all text-xs text-navy-500" dir="ltr">{piece.barcode_token}</div>
-          {piece.delivered_at&&<div className="mt-1 text-xs text-navy-400">التسليم: {new Date(piece.delivered_at).toLocaleString('ar')} · انتهاء الصلاحية: {piece.barcode_expires_at?new Date(piece.barcode_expires_at).toLocaleString('ar'):''}</div>}
-          <details className="mt-2 text-xs text-navy-300"><summary className="cursor-pointer">السجل التاريخي ({piece.piece_tracking_events?.length||0})</summary><div className="mt-2 space-y-1">{(piece.piece_tracking_events||[]).sort((a,b)=>new Date(b.scanned_at).getTime()-new Date(a.scanned_at).getTime()).map((event,index)=><div key={index} className="border-r border-navy-700 pr-2">{STAGES.find(s=>s[0]===event.stage)?.[1]||event.stage} · {new Date(event.scanned_at).toLocaleString('ar')} {event.location?`· ${event.location}`:''} {event.note?`· ${event.note}`:''}</div>)}</div></details>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input className="input-field !w-36 !py-2" placeholder="الموقع / الرف" value={location[piece.id]??piece.location??''} onChange={e=>setLocation(v=>({...v,[piece.id]:e.target.value}))}/>
-          <select className="input-field !w-auto !py-2" disabled={!canUpdate||!piece.barcode_active} value={stage[piece.id]||piece.stage} onChange={e=>setStage(v=>({...v,[piece.id]:e.target.value}))}>
-            {STAGES.map(s=><option key={s[0]} value={s[0]}>{s[1]}</option>)}
-          </select>
-          <button className="btn-primary !py-2" disabled={!canUpdate||!piece.barcode_active||busy===piece.id} onClick={()=>void updatePiece(piece)}>{busy===piece.id?'جارٍ الحفظ...':'تسجيل الحركة'}</button>
-          <button className="btn-secondary !py-2" disabled={!piece.barcode_active} onClick={()=>printLabel(piece)}><Printer className="h-4 w-4"/> طباعة</button>
-        </div>
-      </div>)}</div>}
+        </section>;
+      })}</div>}
   </div>;
 }
