@@ -64,7 +64,7 @@ export function StorePage() {
         <section aria-label="العروض الحالية" className="relative overflow-hidden bg-gradient-to-l from-amber-500 via-orange-500 to-rose-600 text-white shadow-lg">
           <div className="absolute -left-12 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
           <div className="relative mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
-            <div className="mb-5 flex items-center justify-center gap-2 text-sm font-extrabold text-amber-50"><Megaphone className="h-5 w-5" /> عروض WW MAKWA الحالية <Sparkles className="h-4 w-4" /></div>
+            <div className="mb-5 flex items-center justify-center gap-2 text-sm font-extrabold text-amber-50"><Megaphone className="h-5 w-5" /> عروض MKWA الحالية <Sparkles className="h-4 w-4" /></div>
             <div className="grid gap-4 md:grid-cols-2">
               {offers.map((offer: any) => (
                 <article key={offer.id} className="rounded-2xl border border-white/30 bg-white/15 p-5 text-center shadow-xl backdrop-blur-sm">
