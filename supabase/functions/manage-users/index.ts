@@ -9,11 +9,11 @@ const corsHeaders = {
 
 const permissionCatalog = [
   "orders.view", "orders.update", "orders.delete",
-  "services.manage", "reviews.manage", "settings.manage",
+  "services.manage", "reviews.manage", "settings.manage", "offers.manage",
 ];
 const deputyPermissions = [
   "orders.view", "orders.update", "orders.delete",
-  "services.manage", "reviews.manage",
+  "services.manage", "reviews.manage", "offers.manage",
 ];
 const managerEmployeePermissions = ["orders.view", "orders.update"];
 
