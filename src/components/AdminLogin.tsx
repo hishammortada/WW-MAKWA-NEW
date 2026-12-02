@@ -14,7 +14,7 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
     setLoading(true);
 
     const identifier = email.trim();
-    if (/^\\d+$/.test(identifier)) {
+    if (/^\d+$/.test(identifier)) {
       const { data: loginData, error: loginError } = await supabase.functions.invoke('login-with-account-number', {
         body: { account_number: identifier, password },
       });
