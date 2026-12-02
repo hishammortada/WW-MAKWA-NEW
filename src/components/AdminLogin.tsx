@@ -62,8 +62,11 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
               <label className="label-field" htmlFor="email">البريد الإلكتروني أو رقم الحساب</label>
               <input
                 id="email"
-                type="text"\n                inputMode="email"\n                autoComplete="username"
+                type="text"
+                inputMode="email"
+                autoComplete="username"
                 className="input-field"
+                placeholder="البريد الإلكتروني أو رقم الحساب"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 dir="ltr"
