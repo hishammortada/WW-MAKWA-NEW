@@ -68,6 +68,7 @@ export function StorePage() {
             <div className="grid gap-4 md:grid-cols-2">
               {offers.map((offer: any) => (
                 <article key={offer.id} className="rounded-2xl border border-white/30 bg-white/15 p-5 text-center shadow-xl backdrop-blur-sm">
+                  {offer.image_url && <img src={offer.image_url} alt={offer.title} loading="lazy" className="mb-4 max-h-64 w-full rounded-xl object-cover shadow-lg" />}
                   {offer.discount_label && <div className="mb-3 inline-flex rounded-full bg-white px-4 py-1.5 text-lg font-black text-rose-600 shadow">{offer.discount_label}</div>}
                   <h2 className="text-2xl font-black sm:text-3xl">{offer.title}</h2>
                   {offer.subtitle && <p className="mt-2 text-base font-semibold">{offer.subtitle}</p>}
