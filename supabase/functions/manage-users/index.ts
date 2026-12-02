@@ -132,14 +132,12 @@ export default {
       const allowed = actorRole === "MANAGER" ? managerEmployeePermissions : permissionCatalog;
       if (permissions.some((p: string) => !allowed.includes(p)))
         return reply({ error: "One or more permissions are not allowed" }, 403);
-      const { error: deleteError } = await admin.from("user_permissions").delete().eq("user_id", targetId);
-      if (deleteError) return reply({ error: "Could not replace permissions" }, 500);
-      if (permissions.length) {
-        const { error: insertError } = await admin.from("user_permissions").insert(
-          permissions.map((permission: string) => ({ user_id: targetId, permission, granted_by: actorId }))
-        );
-        if (insertError) return reply({ error: "Could not save permissions" }, 500);
-      }
+      const { error: replaceError } = await admin.rpc("replace_user_permissions", {
+        p_user_id: targetId,
+        p_permissions: permissions,
+        p_granted_by: actorId,
+      });
+      if (replaceError) return reply({ error: "Could not atomically save permissions" }, 500);
       return reply({ updated: true });
     }
 
@@ -157,8 +155,11 @@ export default {
         return reply({ error: "Managers may only manage employees" }, 403);
       if (actorRole === "DEPUTY" && (target.role === "DEPUTY" || nextRole === "DEPUTY"))
         return reply({ error: "Only the owner may appoint or change a deputy" }, 403);
-      const { error: updateError } = await admin.from("user_roles")
-        .update({ role: nextRole }).eq("user_id", targetId);
+      const { error: updateError } = await admin.rpc("change_user_role_and_clear_permissions", {
+        p_user_id: targetId,
+        p_actor_id: actorId,
+        p_new_role: nextRole,
+      });
       if (updateError) return reply({ error: "Role update failed" }, 500);
       return reply({ updated: true, role: nextRole });
     }
