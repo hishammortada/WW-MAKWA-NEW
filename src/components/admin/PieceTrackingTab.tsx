@@ -4,13 +4,11 @@ import { Loader2, Search, Printer, ScanLine } from 'lucide-react';
 
 const STAGES = [
   ['received', 'تم الاستلام'],
-  ['sorting', 'الفرز'],
-  ['washing', 'الغسيل'],
-  ['drying', 'التجفيف'],
-  ['ironing', 'الكي'],
+  ['sorting', 'قيد الفرز'],
+  ['ironing', 'قيد الكي'],
   ['quality_check', 'مراجعة الجودة'],
   ['packaging', 'التغليف'],
-  ['out_for_delivery', 'خرج للتوصيل'],
+  ['out_for_delivery', 'جاهزة للتسليم'],
   ['delivered', 'تم التسليم'],
 ] as const;
 
@@ -77,6 +75,11 @@ export function PieceTrackingTab({ canUpdate = true }: { canUpdate?: boolean }) 
   async function updatePiece(piece:Piece) {
     setBusy(piece.id); setMessage(null);
     const nextStage = stage[piece.id] || piece.stage;
+    const orderPieces = pieces.filter(p => p.order_id === piece.order_id);
+    if (nextStage === 'delivered' && orderPieces.some(p => p.id !== piece.id && !['out_for_delivery','delivered'].includes(p.stage))) {
+      setMessage('لا يمكن تسليم القطعة قبل أن تصبح جميع قطع الطلب جاهزة للتسليم.');
+      return;
+    }
     const nextLocation = location[piece.id] ?? piece.location ?? '';
     const {error} = await supabase.rpc('scan_piece_barcode',{
       p_barcode_token:piece.barcode_token,p_stage:nextStage,
@@ -104,12 +107,13 @@ export function PieceTrackingTab({ canUpdate = true }: { canUpdate?: boolean }) 
     w.document.close();
   }
 
+  // Keep every customer's pieces together under one order reference.
   const filtered=pieces.filter(p=>{
     const q=search.trim().toLowerCase();
     return !q || p.barcode_token.toLowerCase().includes(q) ||
       (p.orders?.reference||'').toLowerCase().includes(q) ||
       (p.orders?.customer_name||'').toLowerCase().includes(q);
-  });
+  }).sort((a,b)=>(a.order_id||'').localeCompare(b.order_id||'') || a.piece_number-b.piece_number);
   return <div>
     <div className="mb-4 flex flex-wrap gap-3">
       <div className="relative min-w-[220px] flex-1"><Search className="absolute right-3 top-3 h-4 w-4 text-navy-400"/>
@@ -119,7 +123,14 @@ export function PieceTrackingTab({ canUpdate = true }: { canUpdate?: boolean }) 
     </div>
     {message&&<div role="status" className="mb-4 rounded-lg border border-teal-500/30 bg-teal-500/10 p-3 text-sm text-teal-200">{message}</div>}
     {loading?<div className="flex justify-center py-10"><Loader2 className="h-8 w-8 animate-spin text-teal-400"/></div>:
-      <div className="space-y-3">{filtered.map(piece=><div key={piece.id} className="card flex flex-col gap-3 p-4 md:flex-row md:items-center">
+      <div className="space-y-3">{filtered.map((piece,index)=><div key={piece.id} className="card flex flex-col gap-3 p-4 md:flex-row md:items-center">
+        {index===0 || filtered[index-1].order_id!==piece.order_id ? <div className="w-full rounded-lg border border-teal-500/30 bg-teal-500/5 p-3 md:basis-full">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><div className="font-bold text-white">الطلب {piece.orders?.reference||'—'} · {piece.orders?.customer_name||'عميل'}</div>
+              <div className="text-xs text-navy-300">مجموعة واحدة لجميع قطع هذا الطلب · {filtered.filter(p=>p.order_id===piece.order_id).length} قطعة</div></div>
+            <div className="text-sm text-teal-300">{filtered.filter(p=>p.order_id===piece.order_id && ['out_for_delivery','delivered'].includes(p.stage)).length} جاهزة من أصل {filtered.filter(p=>p.order_id===piece.order_id).length}</div>
+          </div>
+        </div> : null}
         <div className="min-w-0 flex-1">
           <div className="font-bold text-white">{piece.orders?.reference||'طلب'} · {piece.order_items?.service_name_ar||'قطعة'} #{piece.piece_number}</div>
           <div className="text-sm text-navy-300">{piece.orders?.customer_name||''} · {STAGES.find(s=>s[0]===piece.stage)?.[1]||piece.stage}</div>
