@@ -8,6 +8,7 @@ import { ServicesTab } from '@/components/admin/ServicesTab';
 import { ReviewsTab } from '@/components/admin/ReviewsTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
 import { UserManagementTab } from '@/components/admin/UserManagementTab';
+import { OffersTab } from '@/components/admin/OffersTab';
 import {
   LogOut,
   ClipboardList,
@@ -18,9 +19,10 @@ import {
   Store,
   ExternalLink,
   Lock,
+  Megaphone,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users';
+type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users' | 'offers';
 
 export function AdminPage({
   onBackToStore,
@@ -385,6 +387,7 @@ if (!isOwner) {
     ...(can('reviews.manage') ? [{ id: 'reviews' as Tab, label: 'التقييمات', icon: Star }] : []),
     ...(can('orders.view') ? [{ id: 'reports' as Tab, label: 'التقارير', icon: BarChart3 }] : []),
     ...(can('settings.manage') ? [{ id: 'settings' as Tab, label: 'الإعدادات', icon: SettingsIcon }] : []),
+    ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) || permissions.includes('offers.manage') ? [{ id: 'offers' as Tab, label: 'العروض والخصومات', icon: Megaphone }] : []),
     ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
   ];
 
@@ -454,6 +457,7 @@ if (!isOwner) {
         {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
         {activeTab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
         {activeTab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
+        {activeTab === 'offers' && (['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) || permissions.includes('offers.manage')) && <OffersTab />}
       </main>
     </div>
   );
