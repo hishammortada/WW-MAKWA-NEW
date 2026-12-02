@@ -22,7 +22,7 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>(currentRole === 'OWNER' ? 'DEPUTY' : currentRole === 'DEPUTY' ? 'MANAGER' : 'EMPLOYEE');
-  const [permissions, setPermissions] = useState<string[]>(['orders.view', 'orders.update']);
+  const [permissions, setPermissions] = useState<string[]>(currentRole === 'OWNER' ? ['orders.view', 'orders.update'] : ['orders.view']);
 
   const allowedRoles: Role[] = currentRole === 'OWNER'
     ? ['DEPUTY', 'MANAGER', 'EMPLOYEE']
