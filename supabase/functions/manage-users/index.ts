@@ -123,6 +123,8 @@ export default {
       const { data: target, error } = await admin.from("user_roles")
         .select("role").eq("user_id", targetId).maybeSingle();
       if (error || !target) return reply({ error: "User not found" }, 404);
+      if (target.role === "OWNER")
+        return reply({ error: "Owner permissions are protected" }, 403);
       if (actorRole === "MANAGER" && target.role !== "EMPLOYEE")
         return reply({ error: "Managers may manage employee permissions only" }, 403);
       if (actorRole === "DEPUTY" && target.role === "DEPUTY")
