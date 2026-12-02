@@ -23,6 +23,22 @@ function reply(body: unknown, status = 200) {
   });
 }
 
+function generateAccountNumber(): string {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return String(10000000 + (values[0] % 90000000));
+}
+
+async function assignAccountNumber(admin: ReturnType<typeof createClient>, userId: string) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const accountNumber = generateAccountNumber();
+    const { error } = await admin.from("user_account_numbers").insert({ user_id: userId, account_number: accountNumber });
+    if (!error) return accountNumber;
+    if (error.code !== "23505") throw error;
+  }
+  throw new Error("Could not allocate a unique account number");
+}
+
 export default {
   fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -86,16 +102,19 @@ export default {
             : r.role === "EMPLOYEE"
       );
       const ids = visible.map((r: any) => r.user_id);
-      const [{ data: perms, error: permError }, { data: authData, error: authError }] = await Promise.all([
+      const [{ data: perms, error: permError }, { data: authData, error: authError }, { data: accountRows, error: accountError }] = await Promise.all([
         ids.length ? admin.from("user_permissions").select("user_id, permission").in("user_id", ids)
           : Promise.resolve({ data: [], error: null }),
         admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        ids.length ? admin.from("user_account_numbers").select("user_id, account_number").in("user_id", ids)
+          : Promise.resolve({ data: [], error: null }),
       ]);
-      if (permError || authError) return reply({ error: "Could not load user details" }, 500);
+      if (permError || authError || accountError) return reply({ error: "Could not load user details" }, 500);
       return reply({ users: visible.map((r: any) => ({
         id: r.user_id,
         email: authData.users.find((u: any) => u.id === r.user_id)?.email ?? null,
         full_name: authData.users.find((u: any) => u.id === r.user_id)?.user_metadata?.full_name ?? null,
+        account_number: (accountRows ?? []).find((n: any) => n.user_id === r.user_id)?.account_number ?? null,
         role: r.role,
         permissions: (perms ?? []).filter((p: any) => p.user_id === r.user_id).map((p: any) => p.permission),
       })) });
@@ -129,6 +148,14 @@ export default {
         await admin.auth.admin.deleteUser(userId);
         return reply({ error: "Role assignment failed; account rolled back" }, 500);
       }
+      let accountNumber: string;
+      try {
+        accountNumber = await assignAccountNumber(admin, userId);
+      } catch {
+        await admin.from("user_roles").delete().eq("user_id", userId);
+        await admin.auth.admin.deleteUser(userId);
+        return reply({ error: "Account number assignment failed; account rolled back" }, 500);
+      }
       if (permissions.length) {
         const { error: permInsertError } = await admin.from("user_permissions").insert(
           permissions.map((permission: string) => ({ user_id: userId, permission, granted_by: actorId }))
@@ -139,7 +166,7 @@ export default {
           return reply({ error: "Permission assignment failed; account rolled back" }, 500);
         }
       }
-      return reply({ created: true, user_id: userId, role });
+      return reply({ created: true, user_id: userId, role, account_number: accountNumber });
     }
 
     if (action === "set_permissions") {
