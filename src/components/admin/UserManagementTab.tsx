@@ -11,6 +11,7 @@ const permissionOptions = [
   { id: 'services.manage', label: 'إدارة الخدمات والأسعار' },
   { id: 'reviews.manage', label: 'إدارة التقييمات' },
   { id: 'settings.manage', label: 'إدارة الإعدادات' },
+  { id: 'offers.manage', label: 'إدارة العروض والخصومات' },
 ];
 
 export function UserManagementTab({ currentRole }: { currentRole: Role }) {
@@ -31,7 +32,7 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
   const allowedPermissions = currentRole === 'OWNER'
     ? permissionOptions
     : currentRole === 'DEPUTY'
-      ? permissionOptions.filter(p => p.id !== 'settings.manage')
+      ? permissionOptions.filter(p => p.id !== 'settings.manage' && p.id !== 'offers.manage')
       : permissionOptions.filter(p => ['orders.view', 'orders.update'].includes(p.id));
 
   async function call(action: string, payload: Record<string, unknown> = {}) {
