@@ -95,17 +95,19 @@ export default {
       return reply({ users: visible.map((r: any) => ({
         id: r.user_id,
         email: authData.users.find((u: any) => u.id === r.user_id)?.email ?? null,
+        full_name: authData.users.find((u: any) => u.id === r.user_id)?.user_metadata?.full_name ?? null,
         role: r.role,
         permissions: (perms ?? []).filter((p: any) => p.user_id === r.user_id).map((p: any) => p.permission),
       })) });
     }
 
     if (action === "create") {
+      const fullName = String(body.full_name ?? "").trim();
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
       const role = String(body.role ?? "");
       const permissions = Array.isArray(body.permissions) ? body.permissions.map(String) : [];
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8)
+      if (!fullName || fullName.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8)
         return reply({ error: "Valid email and password of at least 8 characters are required" }, 400);
       if (!["DEPUTY", "MANAGER", "EMPLOYEE"].includes(role))
         return reply({ error: "OWNER is reserved for the existing owner" }, 400);
@@ -119,7 +121,7 @@ export default {
       if (permissions.some((p: string) => !allowed.includes(p)))
         return reply({ error: "One or more permissions are not allowed" }, 403);
 
-      const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+      const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: fullName } });
       if (error || !data.user) return reply({ error: error?.message ?? "Account creation failed" }, 400);
       const userId = data.user.id;
       const { error: roleInsertError } = await admin.from("user_roles").insert({ user_id: userId, role });
@@ -187,6 +189,26 @@ export default {
       });
       if (updateError) return reply({ error: "Role update failed" }, 500);
       return reply({ updated: true, role: nextRole });
+    }
+
+    if (action === "update_profile") {
+      if (actorRole !== "OWNER") return reply({ error: "Only the owner may change staff passwords or profiles" }, 403);
+      const targetId = String(body.user_id ?? "");
+      const password = typeof body.password === "string" ? body.password : "";
+      const fullName = typeof body.full_name === "string" ? body.full_name.trim() : undefined;
+      if (!targetId || (!password && fullName === undefined)) return reply({ error: "A user and a profile change are required" }, 400);
+      if (password && password.length < 8) return reply({ error: "Password must be at least 8 characters" }, 400);
+      if (fullName !== undefined && (!fullName || fullName.length > 100)) return reply({ error: "Name must be between 1 and 100 characters" }, 400);
+      const attributes: Record<string, unknown> = {};
+      if (password) attributes.password = password;
+      if (fullName !== undefined) {
+        const { data: existing, error: getError } = await admin.auth.admin.getUserById(targetId);
+        if (getError || !existing.user) return reply({ error: "User not found" }, 404);
+        attributes.user_metadata = { ...(existing.user.user_metadata ?? {}), full_name: fullName };
+      }
+      const { error: updateError } = await admin.auth.admin.updateUserById(targetId, attributes);
+      if (updateError) return reply({ error: "Profile update failed" }, 500);
+      return reply({ updated: true });
     }
 
     if (action === "delete") {
