@@ -31,7 +31,20 @@ export default {
     const actorId = ctx.userClaims?.id;
     if (!actorId) return reply({ error: "Unauthorized" }, 401);
 
-    const { data: actorRow, error: roleError } = await ctx.supabase
+    // Use the verified user identity from the auth wrapper, but perform
+    // role/permission reads with the server-only service client. This avoids
+    // RLS self-referential policy failures during the owner's own role check.
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error("manage-users: required server environment is unavailable");
+      return reply({ error: "Secure admin client is not configured" }, 500);
+    }
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: actorRow, error: roleError } = await admin
       .from("user_roles").select("role").eq("user_id", actorId).maybeSingle();
     if (roleError) return reply({ error: "Role verification failed" }, 500);
     const actorRole = actorRow?.role ?? null;
@@ -43,7 +56,7 @@ export default {
 
     // Backward-compatible response for the existing admin login screen.
     if (action === "check") {
-      const { data: ownPermissions, error: ownPermissionsError } = await ctx.supabase
+      const { data: ownPermissions, error: ownPermissionsError } = await admin
         .from("user_permissions").select("permission").eq("user_id", actorId);
       if (ownPermissionsError) return reply({ error: "Permission verification failed" }, 500);
       const rolePermissions = actorRole === "OWNER"
@@ -59,18 +72,6 @@ export default {
       });
     }
 
-    // Create the privileged client only inside the Edge Function runtime.
-    // The service-role key is read from Supabase's server-side environment and
-    // is never sent to the browser.
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) {
-      console.error("manage-users: required server environment is unavailable");
-      return reply({ error: "Secure admin client is not configured" }, 500);
-    }
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     if (!["OWNER", "DEPUTY", "MANAGER"].includes(actorRole)) return reply({ error: "Forbidden" }, 403);
 
     if (action === "list") {
