@@ -10,9 +10,11 @@ const permissionCatalog = [
   "orders.view", "orders.update", "orders.delete",
   "services.manage", "reviews.manage", "settings.manage",
 ];
-const managerEmployeePermissions = [
-  "orders.view", "orders.update", "services.manage", "reviews.manage",
+const deputyPermissions = [
+  "orders.view", "orders.update", "orders.delete",
+  "services.manage", "reviews.manage",
 ];
+const managerEmployeePermissions = ["orders.view", "orders.update"];
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -46,7 +48,7 @@ export default {
       const rolePermissions = actorRole === "OWNER"
         ? permissionCatalog
         : actorRole === "DEPUTY"
-          ? managerEmployeePermissions
+          ? deputyPermissions
           : (ownPermissions ?? []).map((p) => p.permission);
       return reply({
         authenticated: true,
@@ -95,7 +97,9 @@ export default {
         return reply({ error: "Deputies may create managers and employees only" }, 403);
       if (actorRole === "MANAGER" && role !== "EMPLOYEE")
         return reply({ error: "Managers may create employees only" }, 403);
-      const allowed = actorRole === "OWNER" ? permissionCatalog : managerEmployeePermissions;
+      const allowed = actorRole === "OWNER"
+        ? permissionCatalog
+        : actorRole === "DEPUTY" ? deputyPermissions : managerEmployeePermissions;
       if (permissions.some((p: string) => !allowed.includes(p)))
         return reply({ error: "One or more permissions are not allowed" }, 403);
 
