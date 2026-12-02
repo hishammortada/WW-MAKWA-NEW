@@ -28,7 +28,7 @@ export default {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
-    const actorId = ctx.userClaims?.id;
+    const actorId = ctx.userClaims?.sub ?? ctx.userClaims?.id;
     if (!actorId) return reply({ error: "Unauthorized" }, 401);
 
     // Use the verified user identity from the auth wrapper, but perform
