@@ -50,9 +50,13 @@ async function compressImage(file: File): Promise<Blob> {
 export function ImageUploader({
   value,
   onChange,
+  folder = 'service-images',
+  label = 'صورة الخدمة',
 }: {
   value: string;
   onChange: (url: string) => void;
+  folder?: string;
+  label?: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -79,7 +83,7 @@ export function ImageUploader({
 
       const ext = blob.type === 'image/webp' ? 'webp' : file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const safeExt = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? ext : 'jpg';
-      const path = `service-images/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+      const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
 
       const { error } = await supabase.storage
         .from('service-images')
@@ -105,7 +109,7 @@ export function ImageUploader({
     if (!confirm('إزالة هذه الصورة؟ لن تُحفظ مع الخدمة عند الحفظ.')) return;
 
     // Remove from storage if it was an uploaded (bucket) image
-    const marker = '/storage/v1/object/public/service-images/';
+    const marker = `/storage/v1/object/public/service-images/`;
     const idx = value.indexOf(marker);
     if (idx !== -1) {
       const path = value.slice(idx + marker.length).split('?')[0];
@@ -121,7 +125,7 @@ export function ImageUploader({
 
   return (
     <div>
-      <label className="label-field">صورة الخدمة</label>
+      <label className="label-field">{label}</label>
 
       {value ? (
         <div className="relative overflow-hidden rounded-xl border border-navy-700/50">
