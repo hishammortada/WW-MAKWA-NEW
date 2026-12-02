@@ -189,13 +189,10 @@ export default {
       if (actorRole === "DEPUTY" && target.role === "DEPUTY")
         return reply({ error: "Only the owner may delete a deputy" }, 403);
 
-      // Remove FK-dependent rows before deleting the Auth account.
-      const { error: permissionDeleteError } = await admin.from("user_permissions").delete().eq("user_id", targetId);
-      if (permissionDeleteError) return reply({ error: "Could not remove user permissions" }, 500);
-      const { error: roleDeleteError } = await admin.from("user_roles").delete().eq("user_id", targetId);
-      if (roleDeleteError) return reply({ error: "Could not remove user role" }, 500);
+      // auth.users has ON DELETE CASCADE foreign keys to user_roles and user_permissions.
+      // Delete Auth first so a failed Auth deletion leaves all staff rows intact.
       const { error: authDeleteError } = await admin.auth.admin.deleteUser(targetId);
-      if (authDeleteError) return reply({ error: "Account deletion failed after role cleanup" }, 500);
+      if (authDeleteError) return reply({ error: "Account deletion failed" }, 500);
       return reply({ deleted: true });
     }
 
