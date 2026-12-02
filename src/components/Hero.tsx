@@ -26,7 +26,7 @@ export function Hero({ settings }: { settings: Settings }) {
           <h1 className="text-4xl font-extrabold leading-tight text-white sm:text-5xl md:text-6xl">
             {settings.business_name_ar}
           </h1>
-          <p className="mt-5 text-lg text-navy-200 sm:text-xl">
+          <p className="mt-5 text-lg font-medium text-white drop-shadow-md sm:text-xl">
             أسعار واضحة لكل قطعة — اختر ملابسك، احسب الإجمالي، وأرسل طلبك عبر واتساب في دقيقة واحدة.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
