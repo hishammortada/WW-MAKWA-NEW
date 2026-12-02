@@ -13,7 +13,7 @@ export function Hero({ settings }: { settings: Settings }) {
             loading="eager"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/80 to-navy-950" />
-          <div className="absolute inset-0 bg-gradient-to-l from-teal-950/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-l from-teal-950/10 to-transparent" />
         </div>
       )}
 
