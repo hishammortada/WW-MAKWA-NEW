@@ -470,7 +470,7 @@ if (!isOwner) {
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {activeTab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
-        {activeTab === 'pieces' && can('orders.view') && <PieceTrackingTab />}
+        {activeTab === 'pieces' && can('orders.view') && <PieceTrackingTab canUpdate={can('orders.update')} />}
         {activeTab === 'services' && can('services.manage') && <ServicesTab />}
         {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
         {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
