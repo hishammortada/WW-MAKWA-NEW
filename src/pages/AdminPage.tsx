@@ -255,7 +255,7 @@ const [roleError, setRoleError] = useState<string | null>(null);
             </h1>
 
             <p className="mt-1 text-sm text-navy-400">
-              أدخل كلمة مرور جديدة لحساب إدارة WW MAKWA
+              أدخل كلمة مرور جديدة لحساب إدارة MKWA
             </p>
           </div>
 
@@ -406,7 +406,7 @@ if (!isOwner) {
 
             <div>
               <div className="font-bold text-white">
-                لوحة تحكم WW MAKWA
+                لوحة تحكم MKWA
               </div>
               <div className="text-xs text-navy-400" dir="ltr">
                 {session.user.email}
