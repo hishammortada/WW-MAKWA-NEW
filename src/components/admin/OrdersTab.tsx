@@ -5,8 +5,12 @@ import { formatDateAr, formatSDG, normalizePhone } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Eye, Loader2, Printer, Search } from 'lucide-react';
 
+type OrderWithPieces = Order & { piece_tracking?: { id: string; piece_number: number; stage: string; location: string | null; barcode_active: boolean }[] };
+
+const PIECE_STAGE_LABELS: Record<string, string> = { received: 'تم الاستلام', sorting: 'قيد الفرز', ironing: 'قيد الكي', quality_check: 'مراجعة الجودة', packaging: 'التغليف', out_for_delivery: 'جاهزة للتسليم', delivered: 'تم التسليم' };
+
 export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<OrderWithPieces[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -18,9 +22,9 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
     setLoading(true);
     const { data } = await supabase
       .from('orders')
-      .select('*, order_items(*)')
+      .select('*, order_items(*), piece_tracking(id,piece_number,stage,location,barcode_active)')
       .order('created_at', { ascending: false });
-    setOrders((data as Order[]) || []);
+    setOrders((data as OrderWithPieces[]) || []);
     setLoading(false);
   }
 
@@ -37,7 +41,7 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
       setUpdating(null);
       return;
     }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    await load();
     setUpdating(null);
   }
 
@@ -196,6 +200,21 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
                           ))}
                         </tbody>
                       </table>
+                    </div>
+
+                    <div className="mt-5 rounded-xl border border-teal-500/20 bg-teal-500/5 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-semibold text-white">تتبع قطع هذا الطلب</h3>
+                        <span className="text-xs text-teal-300">{o.piece_tracking?.filter(p => ['out_for_delivery','delivered'].includes(p.stage)).length || 0} من {o.piece_tracking?.length || 0} جاهزة أو مسلّمة</span>
+                      </div>
+                      {!o.piece_tracking?.length ? <p className="text-xs text-navy-400">لا توجد سجلات تتبع لهذا الطلب حتى الآن.</p> : <div className="grid gap-2 sm:grid-cols-2">
+                        {[...o.piece_tracking].sort((a,b)=>a.piece_number-b.piece_number).map(piece=><div key={piece.id} className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-navy-900/70 px-3 py-2 text-xs">
+                          <span className="text-navy-200">القطعة #{piece.piece_number}</span>
+                          <span className="text-teal-300">{PIECE_STAGE_LABELS[piece.stage] || piece.stage}</span>
+                          <span className="truncate text-navy-400">{piece.location || 'الموقع غير محدد'}</span>
+                        </div>)}
+                      </div>}
+                      <p className="mt-2 text-[11px] text-navy-400">تتحدث هذه القائمة تلقائياً عند تغيير حالة الطلب أو تحديث مراحل القطع من شاشة الباركود.</p>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-3">
