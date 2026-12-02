@@ -9,10 +9,10 @@ export function Hero({ settings }: { settings: Settings }) {
           <img
             src={settings.hero_image_url || 'https://images.unsplash.com/photo-1582735689369-4fe9db08a297?auto=format&fit=crop&w=1600&q=80'}
             alt="كي الملابس"
-            className="h-full w-full object-cover opacity-30"
+            className="h-full w-full object-cover opacity-70"
             loading="eager"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/80 to-navy-950" />
+          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/35 via-navy-950/45 to-navy-950/80" />
           <div className="absolute inset-0 bg-gradient-to-l from-teal-950/10 to-transparent" />
         </div>
       )}
