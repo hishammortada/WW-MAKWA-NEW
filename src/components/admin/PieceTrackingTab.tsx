@@ -37,9 +37,8 @@ function Barcode({ value }: { value: string }) {
     }
     return {rects, width:x+10};
   }, [value]);
-  return <svg role="img" aria-label={`باركود ${value}`} viewBox={`0 0 ${bars.width} 54`} className="h-14 max-w-full bg-white p-1">
+  return <svg role="img" aria-label={`باركود ${value}`} viewBox={`0 0 ${bars.width} 42`} className="block h-9 w-48 max-w-full rounded bg-white p-1">
     {bars.rects.map((r,i)=><rect key={i} x={r.x} y="2" width={r.width} height="38" fill="#111827"/>)}
-    <text x={bars.width/2} y="50" textAnchor="middle" fontSize="7" fill="#111827">{value}</text>
   </svg>;
 }
 
