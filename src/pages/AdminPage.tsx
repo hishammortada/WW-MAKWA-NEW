@@ -374,7 +374,7 @@ if (!isOwner) {
     </div>
   );
 }
-  const can = (permission: string) => currentRole === 'OWNER' || currentRole === 'DEPUTY' || permissions.includes(permission);
+  const can = (permission: string) => currentRole === 'OWNER' || (currentRole === 'DEPUTY' && permission !== 'settings.manage') || permissions.includes(permission);
   const tabs: {
     id: Tab;
     label: string;
