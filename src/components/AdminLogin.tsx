@@ -7,6 +7,19 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function forgotPassword() {
+    const address = email.trim();
+    if (!address || !address.includes('@')) { setError('أدخل بريدك الإلكتروني أولاً لاستلام رابط إعادة التعيين.'); return; }
+    setError(null); setNotice(null); setLoading(true);
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(address, {
+      redirectTo: `${window.location.origin}${window.location.pathname}`,
+    });
+    setLoading(false);
+    if (resetError) setError(`تعذر إرسال رابط الاستعادة: ${resetError.message}`);
+    else setNotice('إذا كان البريد مسجلاً، فسيصلك رابط آمن لإعادة تعيين كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوبة.');
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -87,6 +100,7 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
               />
             </div>
 
+            {notice && <div className="rounded-lg border border-teal-500/40 bg-teal-500/10 px-4 py-2.5 text-sm text-teal-300">{notice}</div>}
             {error && (
               <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-300">
                 {error}
@@ -97,6 +111,7 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lock className="h-4 w-4" />}
               دخول
             </button>
+            <button type="button" disabled={loading} onClick={() => void forgotPassword()} className="w-full text-sm text-teal-300 hover:text-teal-200 disabled:opacity-50">نسيت كلمة المرور؟ أرسل رابطاً إلى بريدي الإلكتروني</button>
           </form>
         </div>
       </div>
