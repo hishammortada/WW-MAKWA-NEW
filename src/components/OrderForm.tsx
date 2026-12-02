@@ -83,6 +83,11 @@ export function OrderForm({
     e.preventDefault();
     setError(null);
 
+    if (!settings.ordering_enabled) {
+      setError('الطلبات متوقفة مؤقتاً حتى اعتماد الأسعار النهائية.');
+      return;
+    }
+
     if (items.length === 0) {
       setError('لم تضف أي قطعة بعد. اختر من قائمة الأسعار أعلاه.');
       return;
@@ -160,7 +165,7 @@ export function OrderForm({
     if (notes.trim()) lines.push(`ملاحظات: ${notes.trim()}`);
 
     const text = encodeURIComponent(lines.join('\n'));
-   const whatsappUrl = `whatsapp://send?phone=${cleanNumber}&text=${text}`;
+    const whatsappUrl = `https://wa.me/${cleanNumber}?text=${text}`;
 
     setSubmitting(false);
     setSuccess({ reference, whatsappUrl });
@@ -209,6 +214,19 @@ useEffect(() => {
             >
               تقديم طلب آخر
             </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!settings.ordering_enabled) {
+    return (
+      <section id="order" className="bg-navy-950 py-16 sm:py-20">
+        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <div className="card p-8">
+            <h2 className="text-2xl font-bold text-white">الطلبات متوقفة مؤقتاً</h2>
+            <p className="mt-3 text-navy-300">سيتم فتح استقبال الطلبات بعد اعتماد الأسعار النهائية من المحل.</p>
           </div>
         </div>
       </section>
