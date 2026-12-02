@@ -50,10 +50,11 @@ type Piece = {
   stage:string; location:string|null; barcode_active:boolean; delivered_at:string|null;
   barcode_expires_at:string|null; created_at:string;
   orders?:{reference:string;customer_name:string}|null;
+  piece_tracking_events?:{scanned_at:string;stage:string;location:string|null;note:string|null}[];
   order_items?:{service_name_ar:string}|null;
 };
 
-export function PieceTrackingTab() {
+export function PieceTrackingTab({ canUpdate = true }: { canUpdate?: boolean }) {
   const [pieces,setPieces] = useState<Piece[]>([]);
   const [loading,setLoading] = useState(true);
   const [search,setSearch] = useState('');
@@ -65,7 +66,7 @@ export function PieceTrackingTab() {
   async function load() {
     setLoading(true);
     const {data,error} = await supabase.from('piece_tracking')
-      .select('*, orders(reference,customer_name), order_items(service_name_ar)')
+      .select('*, orders(reference,customer_name), order_items(service_name_ar), piece_tracking_events(scanned_at,stage,location,note)')
       .order('created_at',{ascending:false});
     if(error) setMessage(`تعذر تحميل سجل القطع: ${error.message}`);
     setPieces((data as unknown as Piece[]) || []);
@@ -90,7 +91,6 @@ export function PieceTrackingTab() {
     const w=window.open('','_blank','width=420,height=300');
     if(!w) return;
     const code = `*${piece.barcode_token}*`;
-    const pattern = [...code].map(c=>CODE39[c]||'').join('n');
     let x=10; let rects='';
     for(const c of code){
       for(const [i,u] of [...(CODE39[c]||'')].entries()){
@@ -126,13 +126,14 @@ export function PieceTrackingTab() {
           <div className="mt-2">{piece.barcode_active?<Barcode value={piece.barcode_token}/>:<span className="text-xs text-rose-300">الباركود متوقف - السجل محفوظ</span>}</div>
           <div className="mt-1 break-all text-xs text-navy-500" dir="ltr">{piece.barcode_token}</div>
           {piece.delivered_at&&<div className="mt-1 text-xs text-navy-400">التسليم: {new Date(piece.delivered_at).toLocaleString('ar')} · انتهاء الصلاحية: {piece.barcode_expires_at?new Date(piece.barcode_expires_at).toLocaleString('ar'):''}</div>}
+          <details className="mt-2 text-xs text-navy-300"><summary className="cursor-pointer">السجل التاريخي ({piece.piece_tracking_events?.length||0})</summary><div className="mt-2 space-y-1">{(piece.piece_tracking_events||[]).sort((a,b)=>new Date(b.scanned_at).getTime()-new Date(a.scanned_at).getTime()).map((event,index)=><div key={index} className="border-r border-navy-700 pr-2">{STAGES.find(s=>s[0]===event.stage)?.[1]||event.stage} · {new Date(event.scanned_at).toLocaleString('ar')} {event.location?`· ${event.location}`:''} {event.note?`· ${event.note}`:''}</div>)}</div></details>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input className="input-field !w-36 !py-2" placeholder="الموقع / الرف" value={location[piece.id]??piece.location??''} onChange={e=>setLocation(v=>({...v,[piece.id]:e.target.value}))}/>
-          <select className="input-field !w-auto !py-2" disabled={!piece.barcode_active} value={stage[piece.id]||piece.stage} onChange={e=>setStage(v=>({...v,[piece.id]:e.target.value}))}>
+          <select className="input-field !w-auto !py-2" disabled={!canUpdate||!piece.barcode_active} value={stage[piece.id]||piece.stage} onChange={e=>setStage(v=>({...v,[piece.id]:e.target.value}))}>
             {STAGES.map(s=><option key={s[0]} value={s[0]}>{s[1]}</option>)}
           </select>
-          <button className="btn-primary !py-2" disabled={!piece.barcode_active||busy===piece.id} onClick={()=>void updatePiece(piece)}>{busy===piece.id?'جارٍ الحفظ...':'تسجيل الحركة'}</button>
+          <button className="btn-primary !py-2" disabled={!canUpdate||!piece.barcode_active||busy===piece.id} onClick={()=>void updatePiece(piece)}>{busy===piece.id?'جارٍ الحفظ...':'تسجيل الحركة'}</button>
           <button className="btn-secondary !py-2" disabled={!piece.barcode_active} onClick={()=>printLabel(piece)}><Printer className="h-4 w-4"/> طباعة</button>
         </div>
       </div>)}</div>}
