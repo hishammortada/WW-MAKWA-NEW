@@ -2,3 +2,6 @@ project_id = "ww-makwa"
 
 [functions.manage-users]
 verify_jwt = true
+
+[functions.login-with-account-number]
+verify_jwt = false
