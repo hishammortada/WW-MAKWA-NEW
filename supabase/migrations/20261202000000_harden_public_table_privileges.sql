@@ -2,7 +2,7 @@
 -- Customer ordering/reviews remain available to anon through their existing INSERT grants.
 -- Staff order status updates remain available only on the status column.
 
-REVOKE TRUNCATE, REFERENCES, TRIGGER
+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN
 ON TABLE public.orders, public.order_items, public.reviews, public.services,
           public.settings, public.user_roles, public.user_permissions
 FROM anon, authenticated;
