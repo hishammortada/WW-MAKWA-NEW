@@ -13,13 +13,33 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
     setError(null);
     setLoading(true);
 
-    const { data, error: err } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    const identifier = email.trim();
+    if (/^\\d+$/.test(identifier)) {
+      const { data: loginData, error: loginError } = await supabase.functions.invoke('login-with-account-number', {
+        body: { account_number: identifier, password },
+      });
+      if (loginError || !loginData?.access_token || !loginData?.refresh_token) {
+        setLoading(false);
+        setError('رقم الحساب أو كلمة المرور غير صحيحة.');
+        return;
+      }
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: loginData.access_token,
+        refresh_token: loginData.refresh_token,
+      });
+      setLoading(false);
+      if (sessionError) {
+        setError('تعذر إكمال تسجيل الدخول. حاول مرة أخرى.');
+        return;
+      }
+      onAuth();
+      return;
+    }
+
+    const { data, error: err } = await supabase.auth.signInWithPassword({ email: identifier, password });
     setLoading(false);
     if (err || !data.session) {
-     setError(`تعذر تسجيل الدخول: ${err?.message || 'لم يُرجع الخادم تفاصيل الخطأ'}`);
+      setError('تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.');
       return;
     }
     onAuth();
@@ -39,10 +59,10 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
         <div className="card p-6">
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="label-field" htmlFor="email">البريد الإلكتروني</label>
+              <label className="label-field" htmlFor="email">البريد الإلكتروني أو رقم الحساب</label>
               <input
                 id="email"
-                type="email"
+                type="text"\n                inputMode="email"\n                autoComplete="username"
                 className="input-field"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
