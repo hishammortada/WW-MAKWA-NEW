@@ -97,6 +97,8 @@ export function OrderForm({
       return;
     }
 
+    // Open a tab synchronously during the user's click so popup blockers allow WhatsApp navigation after the async save.
+    const whatsappWindow = window.open('about:blank', '_blank');
     setSubmitting(true);
     const orderId = generateUUID();
     const reference = generateOrderReference();
@@ -119,6 +121,7 @@ export function OrderForm({
       });
 
     if (insertError) {
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
       setSubmitting(false);
       if (insertError.code === '23505') {
         setError('تم استلام هذا الطلب مسبقاً. لا داعي لإرساله مرة أخرى.');
@@ -140,6 +143,7 @@ export function OrderForm({
     const { error: itemsError } = await supabase.from('order_items').insert(orderItemsPayload);
 
     if (itemsError) {
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
       setSubmitting(false);
       setError('تم حفظ الطلب لكن حدث خطأ أثناء حفظ القطع. يرجى المحاولة مرة أخرى.');
       return;
@@ -167,6 +171,9 @@ export function OrderForm({
     const text = encodeURIComponent(lines.join('\n'));
     const whatsappUrl = `https://wa.me/${cleanNumber}?text=${text}`;
 
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.location.href = whatsappUrl;
+    }
     setSubmitting(false);
     setSuccess({ reference, whatsappUrl });
 
