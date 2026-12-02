@@ -7,7 +7,7 @@ import { ServiceList } from '@/components/ServiceList';
 import { OrderForm } from '@/components/OrderForm';
 import { Reviews } from '@/components/Reviews';
 import { Megaphone, Sparkles } from 'lucide-react';
-import { ShieldCheck, Clock, MapPin, Sparkles } from 'lucide-react';
+import { ShieldCheck, Clock, MapPin } from 'lucide-react';
 
 type CartMap = Record<string, number>;
 
