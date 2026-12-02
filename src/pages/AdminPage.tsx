@@ -10,6 +10,7 @@ import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs'
 import { UserManagementTab } from '@/components/admin/UserManagementTab';
 import { OffersTab } from '@/components/admin/OffersTab';
 import { HeroImageTab } from '@/components/admin/HeroImageTab';
+import { PieceTrackingTab } from '@/components/admin/PieceTrackingTab';
 import {
   LogOut,
   ClipboardList,
@@ -23,7 +24,7 @@ import {
   Megaphone,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users' | 'offers' | 'hero';
+type Tab = 'orders' | 'pieces' | 'services' | 'reviews' | 'reports' | 'settings' | 'users' | 'offers' | 'hero';
 
 export function AdminPage({
   onBackToStore,
@@ -383,7 +384,7 @@ if (!isOwner) {
     label: string;
     icon: typeof ClipboardList;
   }[] = [
-    ...(can('orders.view') ? [{ id: 'orders' as Tab, label: 'الطلبات', icon: ClipboardList }] : []),
+    ...(can('orders.view') ? [{ id: 'orders' as Tab, label: 'الطلبات', icon: ClipboardList }, { id: 'pieces' as Tab, label: 'تتبع القطع والباركود', icon: ClipboardList }] : []),
     ...(can('services.manage') ? [{ id: 'services' as Tab, label: 'الخدمات والأسعار', icon: Scissors }] : []),
     ...(can('reviews.manage') ? [{ id: 'reviews' as Tab, label: 'التقييمات', icon: Star }] : []),
     ...(can('orders.view') ? [{ id: 'reports' as Tab, label: 'التقارير', icon: BarChart3 }] : []),
@@ -469,6 +470,7 @@ if (!isOwner) {
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {activeTab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
+        {activeTab === 'pieces' && can('orders.view') && <PieceTrackingTab />}
         {activeTab === 'services' && can('services.manage') && <ServicesTab />}
         {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
         {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
