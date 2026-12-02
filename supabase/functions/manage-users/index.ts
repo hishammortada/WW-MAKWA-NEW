@@ -200,7 +200,7 @@ export default {
       const { data: targetRoleRow, error: targetRoleError } = await admin.from("user_roles")
         .select("role").eq("user_id", targetId).maybeSingle();
       if (targetRoleError || !targetRoleRow) return reply({ error: "User not found" }, 404);
-      if (targetRoleRow.role === "OWNER" || (actorRole === "DEPUTY" && targetRoleRow.role === "DEPUTY"))
+      if (targetRoleRow.role === "OWNER")
         return reply({ error: "Deputies cannot change owner or deputy passwords" }, 403);
       if (password && password.length < 8) return reply({ error: "Password must be at least 8 characters" }, 400);
       if (fullName !== undefined && (!fullName || fullName.length > 100)) return reply({ error: "Name must be between 1 and 100 characters" }, 400);
