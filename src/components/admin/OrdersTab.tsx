@@ -99,6 +99,7 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
 
   return (
     <div>
+      {updateError && <div role="alert" className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{updateError}</div>}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
