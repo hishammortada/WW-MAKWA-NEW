@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { Loader2, Plus, RefreshCw, Trash2, Shield, Users } from 'lucide-react';
 
 type Role = 'OWNER' | 'DEPUTY' | 'MANAGER' | 'EMPLOYEE';
-type StaffUser = { id: string; email: string | null; full_name: string | null; role: Role; permissions: string[] };
+type StaffUser = { id: string; email: string | null; full_name: string | null; account_number: string | null; role: Role; permissions: string[] };
 const permissionOptions = [
   { id: 'orders.view', label: 'عرض الطلبات' },
   { id: 'orders.update', label: 'تحديث حالة الطلبات' },
@@ -55,8 +55,8 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
   async function createUser(e: React.FormEvent) {
     e.preventDefault(); setSaving(true); setError(''); setNotice('');
     try {
-      await call('create', { full_name: fullName.trim(), email: email.trim(), password, role, permissions });
-      setFullName(''); setEmail(''); setPassword(''); setNotice('تم إنشاء الحساب وتعيين صلاحياته.');
+      const created = await call('create', { full_name: fullName.trim(), email: email.trim(), password, role, permissions });
+      setFullName(''); setEmail(''); setPassword(''); setNotice(`تم إنشاء الحساب. رقم الحساب: ${created.account_number}`);
       await loadUsers();
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر إنشاء الحساب'); }
     finally { setSaving(false); }
@@ -114,7 +114,7 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
       <div className="flex items-center gap-2 border-b border-navy-800 p-4 text-white"><Users className="h-5 w-5 text-teal-400" /><h3 className="font-bold">الحسابات الحالية</h3></div>
       {loading ? <div className="flex justify-center p-8"><Loader2 className="h-7 w-7 animate-spin text-teal-400" /></div> : users.length === 0 ? <p className="p-6 text-sm text-navy-400">لا توجد حسابات إضافية.</p> :
         <div className="divide-y divide-navy-800">{users.map(user=><article key={user.id} className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium text-white">{user.full_name || 'بدون اسم مسجل'}</p><p className="mt-1 text-sm text-navy-300" dir="ltr">{user.email ?? 'بريد غير متاح'}</p><p className="mt-1 flex items-center gap-1 text-xs text-navy-400"><Shield className="h-3 w-3" />{({OWNER:'المالك',DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[user.role]}</p></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium text-white">{user.full_name || 'بدون اسم مسجل'}</p><p className="mt-1 text-sm text-navy-300" dir="ltr">{user.email ?? 'بريد غير متاح'}</p><p className="mt-1 text-sm text-teal-300">رقم الحساب: <strong dir="ltr">{user.account_number ?? 'غير مخصص'}</strong></p><p className="mt-1 flex items-center gap-1 text-xs text-navy-400"><Shield className="h-3 w-3" />{({OWNER:'المالك',DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[user.role]}</p></div>
           <div className="flex items-center gap-2">{user.role !== 'OWNER' && currentRole !== 'MANAGER' && !(currentRole === 'DEPUTY' && user.role === 'DEPUTY') && <select aria-label="تغيير الدور" className="input-field !w-auto !py-2" value={user.role} onChange={e=>void changeRole(user,e.target.value as Role)}>{(currentRole==='OWNER'?['DEPUTY','MANAGER','EMPLOYEE']:['MANAGER','EMPLOYEE']).map(r=><option key={r} value={r}>{({DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[r]}</option>)}</select>}
           {(currentRole === 'OWNER' || currentRole === 'DEPUTY') && user.role !== 'OWNER' && <button onClick={()=>void changePassword(user)} className="rounded-lg border border-teal-500/30 px-3 py-2 text-xs text-teal-300 hover:bg-teal-500/10">تغيير كلمة المرور</button>}
           {user.role !== 'OWNER' && !(currentRole === 'DEPUTY' && user.role === 'DEPUTY') && <button onClick={()=>void removeUser(user)} className="rounded-lg p-2 text-rose-300 hover:bg-rose-500/10" title="حذف الحساب"><Trash2 className="h-4 w-4" /></button>}</div></div>
