@@ -12,6 +12,7 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -29,7 +30,13 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
 
   async function changeStatus(orderId: string, status: OrderStatus) {
     setUpdating(orderId);
-    await supabase.from('orders').update({ status }).eq('id', orderId);
+    setUpdateError(null);
+    const { error } = await supabase.from('orders').update({ status }).eq('id', orderId);
+    if (error) {
+      setUpdateError(`تعذر حفظ حالة الطلب: ${error.message}`);
+      setUpdating(null);
+      return;
+    }
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
     setUpdating(null);
   }
