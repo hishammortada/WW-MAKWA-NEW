@@ -132,7 +132,7 @@ export default {
         return reply({ error: "Managers may manage employee permissions only" }, 403);
       if (actorRole === "DEPUTY" && target.role === "DEPUTY")
         return reply({ error: "Only the owner may manage a deputy's permissions" }, 403);
-      const allowed = actorRole === "MANAGER" ? managerEmployeePermissions : permissionCatalog;
+      const allowed = actorRole === "OWNER" ? permissionCatalog : managerEmployeePermissions;
       if (permissions.some((p: string) => !allowed.includes(p)))
         return reply({ error: "One or more permissions are not allowed" }, 403);
       const { error: replaceError } = await admin.rpc("replace_user_permissions", {
