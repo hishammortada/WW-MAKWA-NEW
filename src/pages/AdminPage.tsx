@@ -7,6 +7,7 @@ import { OrdersTab } from '@/components/admin/OrdersTab';
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { ReviewsTab } from '@/components/admin/ReviewsTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
+import { UserManagementTab } from '@/components/admin/UserManagementTab';
 import {
   LogOut,
   ClipboardList,
@@ -19,7 +20,7 @@ import {
   Lock,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings';
+type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users';
 
 export function AdminPage({
   onBackToStore,
@@ -34,6 +35,8 @@ export function AdminPage({
   const [settings, setSettings] = useState<Settings | null>(null);
   const [roleChecking, setRoleChecking] = useState(false);
 const [isOwner, setIsOwner] = useState<boolean | null>(null);
+const [currentRole, setCurrentRole] = useState<'OWNER' | 'DEPUTY' | 'MANAGER' | 'EMPLOYEE'>('OWNER');
+  const [permissions, setPermissions] = useState<string[]>([]);
 const [roleError, setRoleError] = useState<string | null>(null);
 
   const [recoveryMode, setRecoveryMode] = useState(initialRecovery);
@@ -148,12 +151,14 @@ const [roleError, setRoleError] = useState<string | null>(null);
       if (error) {
         setIsOwner(false);
         setRoleError(`تعذر التحقق من صلاحية المالك: ${error.message}`);
-      } else if (data?.authenticated && data?.is_owner === true) {
+      } else if (data?.authenticated && ['OWNER', 'DEPUTY', 'MANAGER', 'EMPLOYEE'].includes(data?.role)) {
         setIsOwner(true);
+        setCurrentRole(data.role);
+        setPermissions(Array.isArray(data.permissions) ? data.permissions : []);
         setRoleError(null);
       } else {
         setIsOwner(false);
-        setRoleError('هذا الحساب لا يملك صلاحية OWNER في لوحة الإدارة.');
+        setRoleError('هذا الحساب لا يملك صلاحية دخول لوحة الإدارة.');
       }
 
       setRoleChecking(false);
@@ -369,17 +374,21 @@ if (!isOwner) {
     </div>
   );
 }
+  const can = (permission: string) => currentRole === 'OWNER' || currentRole === 'DEPUTY' || permissions.includes(permission);
   const tabs: {
     id: Tab;
     label: string;
     icon: typeof ClipboardList;
   }[] = [
-    { id: 'orders', label: 'الطلبات', icon: ClipboardList },
-    { id: 'services', label: 'الخدمات والأسعار', icon: Scissors },
-    { id: 'reviews', label: 'التقييمات', icon: Star },
-    { id: 'reports', label: 'التقارير', icon: BarChart3 },
-    { id: 'settings', label: 'الإعدادات', icon: SettingsIcon },
+    ...(can('orders.view') ? [{ id: 'orders' as Tab, label: 'الطلبات', icon: ClipboardList }] : []),
+    ...(can('services.manage') ? [{ id: 'services' as Tab, label: 'الخدمات والأسعار', icon: Scissors }] : []),
+    ...(can('reviews.manage') ? [{ id: 'reviews' as Tab, label: 'التقييمات', icon: Star }] : []),
+    ...(can('orders.view') ? [{ id: 'reports' as Tab, label: 'التقارير', icon: BarChart3 }] : []),
+    ...(can('settings.manage') ? [{ id: 'settings' as Tab, label: 'الإعدادات', icon: SettingsIcon }] : []),
+    ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
   ];
+
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : (tabs[0]?.id ?? 'orders');
 
   return (
     <div className="min-h-screen bg-navy-950">
@@ -426,7 +435,7 @@ if (!isOwner) {
               key={item.id}
               onClick={() => setTab(item.id)}
               className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                tab === item.id
+                activeTab === item.id
                   ? 'bg-teal-500 text-navy-950'
                   : 'text-navy-300 hover:bg-navy-800 hover:text-white'
               }`}
@@ -439,13 +448,12 @@ if (!isOwner) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {tab === 'orders' && <OrdersTab />}
-        {tab === 'services' && <ServicesTab />}
-        {tab === 'reviews' && <ReviewsTab />}
-        {tab === 'reports' && <ReportsTab />}
-        {tab === 'settings' && settings && (
-          <SettingsTab settings={settings} />
-        )}
+        {activeTab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
+        {activeTab === 'services' && can('services.manage') && <ServicesTab />}
+        {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
+        {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
+        {activeTab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
+        {activeTab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
       </main>
     </div>
   );
