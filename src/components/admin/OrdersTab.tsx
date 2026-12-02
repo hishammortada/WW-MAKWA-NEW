@@ -75,6 +75,7 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
       <div><b>الاسم:</b> ${order.customer_name}</div>
       <div><b>الهاتف:</b> <span dir="ltr">${order.customer_phone}</span></div>
       <div><b>العنوان:</b> ${order.customer_address}</div>
+      ${order.customer_location ? `<div><b>موقع الخريطة:</b> <a href="${order.customer_location}" target="_blank">فتح الموقع</a></div>` : ''}
       ${order.notes ? `<div><b>ملاحظات:</b> ${order.notes}</div>` : ''}
       <div><b>الحالة:</b> ${ORDER_STATUSES.find((s) => s.value === order.status)?.label_ar}</div>
     </div>
@@ -164,6 +165,7 @@ export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
                       <div className="sm:col-span-2">
                         <div className="text-navy-400">العنوان</div>
                         <div className="text-white">{o.customer_address}</div>
+                        {o.customer_location && <a href={o.customer_location} target="_blank" rel="noreferrer" className="mt-1 inline-block text-teal-400 underline">فتح موقع العميل على الخريطة</a>}
                       </div>
                       {o.notes && (
                         <div className="sm:col-span-2">
