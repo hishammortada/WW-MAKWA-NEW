@@ -73,7 +73,7 @@ const [roleError, setRoleError] = useState<string | null>(null);
 
       const accessToken = hashParams.get('access_token');
       const refreshToken = hashParams.get('refresh_token');
-      const isRecovery = hashParams.get('type') === 'recovery';
+      const isRecovery = ['recovery', 'invite'].includes(hashParams.get('type') ?? '');
 
       if (isRecovery && accessToken && refreshToken) {
         setRecoveryMode(true);
