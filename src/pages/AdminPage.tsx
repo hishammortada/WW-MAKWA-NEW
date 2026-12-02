@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { Settings } from '@/types';
+import { useStaffRole, type StaffRole } from '@/lib/staff';
 import { AdminLogin } from '@/components/AdminLogin';
 import { OrdersTab } from '@/components/admin/OrdersTab';
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { ReviewsTab } from '@/components/admin/ReviewsTab';
+import { StaffTab } from '@/components/admin/StaffTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
 import {
   LogOut,
@@ -14,12 +16,13 @@ import {
   Star,
   BarChart3,
   Settings as SettingsIcon,
+  Users,
   Store,
   ExternalLink,
   Lock,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings';
+type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'staff';
 
 export function AdminPage({
   onBackToStore,
@@ -32,9 +35,18 @@ export function AdminPage({
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('orders');
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [roleChecking, setRoleChecking] = useState(false);
-const [isOwner, setIsOwner] = useState<boolean | null>(null);
-const [roleError, setRoleError] = useState<string | null>(null);
+  const { me, loading: roleChecking, error: roleError } = useStaffRole(
+    session && !recoveryMode ? session : null
+  );
+  const myRole: StaffRole | null = me?.role ?? null;
+  const myPerms: string[] =
+    myRole === 'OWNER'
+      ? ['orders', 'services', 'reviews', 'reports', 'settings', 'staff']
+      : myRole === 'DEPUTY'
+        ? ['orders', 'services', 'reviews', 'reports', 'staff']
+        : myRole === 'MANAGER'
+          ? ['orders', 'reports', 'staff']
+          : [];
 
   const [recoveryMode, setRecoveryMode] = useState(initialRecovery);
   const [newPassword, setNewPassword] = useState('');
@@ -373,13 +385,16 @@ if (!isOwner) {
     id: Tab;
     label: string;
     icon: typeof ClipboardList;
-  }[] = [
-    { id: 'orders', label: 'الطلبات', icon: ClipboardList },
-    { id: 'services', label: 'الخدمات والأسعار', icon: Scissors },
-    { id: 'reviews', label: 'التقييمات', icon: Star },
-    { id: 'reports', label: 'التقارير', icon: BarChart3 },
-    { id: 'settings', label: 'الإعدادات', icon: SettingsIcon },
-  ];
+  }[] = (
+    [
+      { id: 'orders', label: 'الطلبات', icon: ClipboardList, perm: 'orders' },
+      { id: 'services', label: 'الخدمات والأسعار', icon: Scissors, perm: 'services' },
+      { id: 'reviews', label: 'التقييمات', icon: Star, perm: 'reviews' },
+      { id: 'reports', label: 'التقارير', icon: BarChart3, perm: 'reports' },
+      { id: 'settings', label: 'الإعدادات', icon: SettingsIcon, perm: 'settings' },
+      { id: 'staff', label: 'الحسابات', icon: Users, perm: 'staff' },
+    ] as const
+  ).filter((t) => myPerms.includes(t.perm));
 
   return (
     <div className="min-h-screen bg-navy-950">
@@ -439,12 +454,15 @@ if (!isOwner) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {tab === 'orders' && <OrdersTab />}
-        {tab === 'services' && <ServicesTab />}
-        {tab === 'reviews' && <ReviewsTab />}
-        {tab === 'reports' && <ReportsTab />}
-        {tab === 'settings' && settings && (
+        {tab === 'orders' && myPerms.includes('orders') && <OrdersTab />}
+        {tab === 'services' && myPerms.includes('services') && <ServicesTab />}
+        {tab === 'reviews' && myPerms.includes('reviews') && <ReviewsTab />}
+        {tab === 'reports' && myPerms.includes('reports') && <ReportsTab />}
+        {tab === 'settings' && myPerms.includes('settings') && settings && (
           <SettingsTab settings={settings} />
+        )}
+        {tab === 'staff' && myRole && (
+          <StaffTab callerRole={myRole} callerId={session.user.id} />
         )}
       </main>
     </div>

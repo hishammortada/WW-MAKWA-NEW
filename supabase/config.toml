@@ -1,0 +1,4 @@
+project_id = "ww-makwa"
+
+[functions.manage-users]
+verify_jwt = true
