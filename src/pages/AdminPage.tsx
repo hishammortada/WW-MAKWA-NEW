@@ -458,7 +458,7 @@ if (!isOwner) {
         {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
         {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
         {activeTab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
-        {activeTab === 'hero' && ['OWNER', 'DEPUTY'].includes(currentRole) && settings && <HeroImageTab imageUrl={settings.hero_image_url} />}
+        {activeTab === 'hero' && ['OWNER', 'DEPUTY'].includes(currentRole) && settings && <HeroImageTab imageUrl={settings.hero_image_url} imageVisible={settings.hero_image_visible !== false} />}
         {activeTab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
         {activeTab === 'offers' && (['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) || permissions.includes('offers.manage')) && <OffersTab />}
       </main>
