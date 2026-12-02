@@ -5,7 +5,7 @@ import { formatDateAr, formatSDG, normalizePhone } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Eye, Loader2, Printer, Search } from 'lucide-react';
 
-export function OrdersTab() {
+export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
@@ -192,7 +192,7 @@ export function OrdersTab() {
                       <select
                         className="input-field !w-auto !py-2"
                         value={o.status}
-                        disabled={updating === o.id}
+                        disabled={!canUpdate || updating === o.id}
                         onChange={(e) => changeStatus(o.id, e.target.value as OrderStatus)}
                       >
                         {ORDER_STATUSES.map((s) => (
