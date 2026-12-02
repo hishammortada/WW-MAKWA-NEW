@@ -67,6 +67,7 @@ export interface Settings {
   ordering_enabled: boolean;
   price_notice_ar: string;
   hero_image_url: string | null;
+  hero_image_visible: boolean;
   phone_number: string | null;
   address_ar: string | null;
   updated_at: string;
