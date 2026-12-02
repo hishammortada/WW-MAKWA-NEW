@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { Settings } from '@/types';
-import { useStaffRole, type StaffRole } from '@/lib/staff';
 import { AdminLogin } from '@/components/AdminLogin';
 import { OrdersTab } from '@/components/admin/OrdersTab';
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { ReviewsTab } from '@/components/admin/ReviewsTab';
-import { StaffTab } from '@/components/admin/StaffTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
+import { UserManagementTab } from '@/components/admin/UserManagementTab';
 import {
   LogOut,
   ClipboardList,
@@ -16,13 +15,12 @@ import {
   Star,
   BarChart3,
   Settings as SettingsIcon,
-  Users,
   Store,
   ExternalLink,
   Lock,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'staff';
+type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users';
 
 export function AdminPage({
   onBackToStore,
@@ -35,18 +33,11 @@ export function AdminPage({
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('orders');
   const [settings, setSettings] = useState<Settings | null>(null);
-  const { me, loading: roleChecking, error: roleError } = useStaffRole(
-    session && !recoveryMode ? session : null
-  );
-  const myRole: StaffRole | null = me?.role ?? null;
-  const myPerms: string[] =
-    myRole === 'OWNER'
-      ? ['orders', 'services', 'reviews', 'reports', 'settings', 'staff']
-      : myRole === 'DEPUTY'
-        ? ['orders', 'services', 'reviews', 'reports', 'staff']
-        : myRole === 'MANAGER'
-          ? ['orders', 'reports', 'staff']
-          : [];
+  const [roleChecking, setRoleChecking] = useState(false);
+const [isOwner, setIsOwner] = useState<boolean | null>(null);
+const [currentRole, setCurrentRole] = useState<'OWNER' | 'DEPUTY' | 'MANAGER' | 'EMPLOYEE'>('OWNER');
+  const [permissions, setPermissions] = useState<string[]>([]);
+const [roleError, setRoleError] = useState<string | null>(null);
 
   const [recoveryMode, setRecoveryMode] = useState(initialRecovery);
   const [newPassword, setNewPassword] = useState('');
@@ -160,12 +151,14 @@ export function AdminPage({
       if (error) {
         setIsOwner(false);
         setRoleError(`تعذر التحقق من صلاحية المالك: ${error.message}`);
-      } else if (data?.authenticated && data?.is_owner === true) {
+      } else if (data?.authenticated && ['OWNER', 'DEPUTY', 'MANAGER', 'EMPLOYEE'].includes(data?.role)) {
         setIsOwner(true);
+        setCurrentRole(data.role);
+        setPermissions(Array.isArray(data.permissions) ? data.permissions : []);
         setRoleError(null);
       } else {
         setIsOwner(false);
-        setRoleError('هذا الحساب لا يملك صلاحية OWNER في لوحة الإدارة.');
+        setRoleError('هذا الحساب لا يملك صلاحية دخول لوحة الإدارة.');
       }
 
       setRoleChecking(false);
@@ -381,20 +374,21 @@ if (!isOwner) {
     </div>
   );
 }
+  const can = (permission: string) => currentRole === 'OWNER' || (currentRole === 'DEPUTY' && permission !== 'settings.manage') || permissions.includes(permission);
   const tabs: {
     id: Tab;
     label: string;
     icon: typeof ClipboardList;
-  }[] = (
-    [
-      { id: 'orders', label: 'الطلبات', icon: ClipboardList, perm: 'orders' },
-      { id: 'services', label: 'الخدمات والأسعار', icon: Scissors, perm: 'services' },
-      { id: 'reviews', label: 'التقييمات', icon: Star, perm: 'reviews' },
-      { id: 'reports', label: 'التقارير', icon: BarChart3, perm: 'reports' },
-      { id: 'settings', label: 'الإعدادات', icon: SettingsIcon, perm: 'settings' },
-      { id: 'staff', label: 'الحسابات', icon: Users, perm: 'staff' },
-    ] as const
-  ).filter((t) => myPerms.includes(t.perm));
+  }[] = [
+    ...(can('orders.view') ? [{ id: 'orders' as Tab, label: 'الطلبات', icon: ClipboardList }] : []),
+    ...(can('services.manage') ? [{ id: 'services' as Tab, label: 'الخدمات والأسعار', icon: Scissors }] : []),
+    ...(can('reviews.manage') ? [{ id: 'reviews' as Tab, label: 'التقييمات', icon: Star }] : []),
+    ...(can('orders.view') ? [{ id: 'reports' as Tab, label: 'التقارير', icon: BarChart3 }] : []),
+    ...(can('settings.manage') ? [{ id: 'settings' as Tab, label: 'الإعدادات', icon: SettingsIcon }] : []),
+    ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
+  ];
+
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : (tabs[0]?.id ?? 'orders');
 
   return (
     <div className="min-h-screen bg-navy-950">
@@ -441,7 +435,7 @@ if (!isOwner) {
               key={item.id}
               onClick={() => setTab(item.id)}
               className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                tab === item.id
+                activeTab === item.id
                   ? 'bg-teal-500 text-navy-950'
                   : 'text-navy-300 hover:bg-navy-800 hover:text-white'
               }`}
@@ -454,16 +448,12 @@ if (!isOwner) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {tab === 'orders' && myPerms.includes('orders') && <OrdersTab />}
-        {tab === 'services' && myPerms.includes('services') && <ServicesTab />}
-        {tab === 'reviews' && myPerms.includes('reviews') && <ReviewsTab />}
-        {tab === 'reports' && myPerms.includes('reports') && <ReportsTab />}
-        {tab === 'settings' && myPerms.includes('settings') && settings && (
-          <SettingsTab settings={settings} />
-        )}
-        {tab === 'staff' && myRole && (
-          <StaffTab callerRole={myRole} callerId={session.user.id} />
-        )}
+        {activeTab === 'orders' && can('orders.view') && <OrdersTab canUpdate={can('orders.update')} />}
+        {activeTab === 'services' && can('services.manage') && <ServicesTab />}
+        {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
+        {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
+        {activeTab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
+        {activeTab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
       </main>
     </div>
   );

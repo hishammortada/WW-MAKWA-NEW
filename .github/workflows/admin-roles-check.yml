@@ -1,0 +1,33 @@
+name: WW MAKWA admin integration check
+
+on:
+  push:
+    branches: [admin-roles-supabase-final]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://gobwqnthktlxcsdgkrpo.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+  edge-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check manage-users Edge Function
+        run: deno check --node-modules-dir=auto --minimum-dependency-age=0 --no-lock supabase/functions/manage-users/index.ts

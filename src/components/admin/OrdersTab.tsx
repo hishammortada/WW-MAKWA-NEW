@@ -5,13 +5,14 @@ import { formatDateAr, formatSDG, normalizePhone } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Eye, Loader2, Printer, Search } from 'lucide-react';
 
-export function OrdersTab() {
+export function OrdersTab({ canUpdate = true }: { canUpdate?: boolean }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -29,7 +30,13 @@ export function OrdersTab() {
 
   async function changeStatus(orderId: string, status: OrderStatus) {
     setUpdating(orderId);
-    await supabase.from('orders').update({ status }).eq('id', orderId);
+    setUpdateError(null);
+    const { error } = await supabase.from('orders').update({ status }).eq('id', orderId);
+    if (error) {
+      setUpdateError(`تعذر حفظ حالة الطلب: ${error.message}`);
+      setUpdating(null);
+      return;
+    }
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
     setUpdating(null);
   }
@@ -92,6 +99,7 @@ export function OrdersTab() {
 
   return (
     <div>
+      {updateError && <div role="alert" className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{updateError}</div>}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
@@ -192,7 +200,7 @@ export function OrdersTab() {
                       <select
                         className="input-field !w-auto !py-2"
                         value={o.status}
-                        disabled={updating === o.id}
+                        disabled={!canUpdate || updating === o.id}
                         onChange={(e) => changeStatus(o.id, e.target.value as OrderStatus)}
                       >
                         {ORDER_STATUSES.map((s) => (
