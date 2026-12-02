@@ -6,9 +6,9 @@ function isPasswordRecoveryUrl(): boolean {
   const search = new URLSearchParams(window.location.search);
   const hash = window.location.hash;
   return (
-    search.get('type') === 'recovery' ||
+    ['recovery', 'invite'].includes(search.get('type') || '') ||
     search.has('code') ||
-    hash.includes('type=recovery')
+    hash.includes('type=recovery') || hash.includes('type=invite')
   );
 }
 
