@@ -1,4 +1,4 @@
-import { withSupabase } from "npm:@supabase/server";
+import { withSupabase } from "npm:@supabase/server@1.10.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
