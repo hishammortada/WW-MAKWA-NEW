@@ -52,7 +52,7 @@ export function AdminLogin({ onAuth }: { onAuth: () => void }) {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-500/15 ring-1 ring-teal-500/40">
             <ShieldCheck className="h-8 w-8 text-teal-400" />
           </div>
-          <h1 className="text-2xl font-extrabold text-white">لوحة تحكم WW MAKWA</h1>
+          <h1 className="text-2xl font-extrabold text-white">لوحة تحكم MKWA</h1>
           <p className="mt-1 text-sm text-navy-400">الدخول مخصص لإدارة المحل فقط</p>
         </div>
 
