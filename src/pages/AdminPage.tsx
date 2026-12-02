@@ -9,6 +9,7 @@ import { ReviewsTab } from '@/components/admin/ReviewsTab';
 import { ReportsTab, SettingsTab } from '@/components/admin/ReportsSettingsTabs';
 import { UserManagementTab } from '@/components/admin/UserManagementTab';
 import { OffersTab } from '@/components/admin/OffersTab';
+import { HeroImageTab } from '@/components/admin/HeroImageTab';
 import {
   LogOut,
   ClipboardList,
@@ -22,7 +23,7 @@ import {
   Megaphone,
 } from 'lucide-react';
 
-type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users' | 'offers';
+type Tab = 'orders' | 'services' | 'reviews' | 'reports' | 'settings' | 'users' | 'offers' | 'hero';
 
 export function AdminPage({
   onBackToStore,
@@ -387,6 +388,7 @@ if (!isOwner) {
     ...(can('reviews.manage') ? [{ id: 'reviews' as Tab, label: 'التقييمات', icon: Star }] : []),
     ...(can('orders.view') ? [{ id: 'reports' as Tab, label: 'التقارير', icon: BarChart3 }] : []),
     ...(can('settings.manage') ? [{ id: 'settings' as Tab, label: 'الإعدادات', icon: SettingsIcon }] : []),
+    ...(['OWNER', 'DEPUTY'].includes(currentRole) ? [{ id: 'hero' as Tab, label: 'صورة الواجهة', icon: Store }] : []),
     ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) || permissions.includes('offers.manage') ? [{ id: 'offers' as Tab, label: 'العروض والخصومات', icon: Megaphone }] : []),
     ...(['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) ? [{ id: 'users' as Tab, label: 'المستخدمون', icon: Lock }] : []),
   ];
@@ -456,6 +458,7 @@ if (!isOwner) {
         {activeTab === 'reviews' && can('reviews.manage') && <ReviewsTab />}
         {activeTab === 'reports' && can('orders.view') && <ReportsTab />}
         {activeTab === 'settings' && can('settings.manage') && settings && <SettingsTab settings={settings} />}
+        {activeTab === 'hero' && ['OWNER', 'DEPUTY'].includes(currentRole) && settings && <HeroImageTab imageUrl={settings.hero_image_url} />}
         {activeTab === 'users' && ['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) && <UserManagementTab currentRole={currentRole} />}
         {activeTab === 'offers' && (['OWNER', 'DEPUTY', 'MANAGER'].includes(currentRole) || permissions.includes('offers.manage')) && <OffersTab />}
       </main>
