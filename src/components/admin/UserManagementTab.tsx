@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Loader2, Plus, RefreshCw, Trash2, Shield, Users } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, Trash2, Shield, Users, KeyRound } from 'lucide-react';
 
 type Role = 'OWNER' | 'DEPUTY' | 'MANAGER' | 'EMPLOYEE';
 type StaffUser = { id: string; email: string | null; full_name: string | null; account_number: string | null; role: Role; permissions: string[] };
@@ -18,6 +18,7 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [fullName, setFullName] = useState('');
@@ -88,6 +89,23 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر تحديث الاسم'); }
   }
 
+  async function sendPasswordReset(user: StaffUser) {
+    if (currentRole !== 'OWNER' || !user.email) return;
+    if (!window.confirm(`إرسال رابط إعادة تعيين كلمة المرور إلى ${user.email}؟ لن تظهر كلمة المرور للمالك، وسيختارها صاحب البريد بنفسه.`)) return;
+    setResettingUserId(user.id); setError(''); setNotice('');
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}${window.location.pathname}`,
+      });
+      if (resetError) throw resetError;
+      setNotice(`تم طلب إرسال رابط الاستعادة إلى ${user.email}. يجب على صاحب البريد فتح الرابط واختيار كلمة مرور جديدة. إذا لم تصل الرسالة، افحص إعدادات البريد غير المرغوب فيه وخدمة SMTP.`);
+    } catch (e) {
+      setError(e instanceof Error ? `تعذر إرسال رابط الاستعادة: ${e.message}` : 'تعذر إرسال رابط الاستعادة');
+    } finally {
+      setResettingUserId(null);
+    }
+  }
+
   async function removeUser(user: StaffUser) {
     if (!window.confirm(`هل تريد حذف حساب ${user.email ?? 'هذا المستخدم'} نهائياً؟`)) return;
     setError(''); setNotice('');
@@ -119,7 +137,8 @@ export function UserManagementTab({ currentRole }: { currentRole: Role }) {
         <div className="divide-y divide-navy-800">{users.map(user=><article key={user.id} className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium text-white">{user.full_name || 'بدون اسم مسجل'}</p><p className="mt-1 text-sm text-navy-300" dir="ltr">{user.email ?? 'بريد غير متاح'}</p><p className="mt-1 text-sm text-teal-300">رقم الحساب: <strong dir="ltr">{user.account_number ?? 'غير مخصص'}</strong></p><p className="mt-1 flex items-center gap-1 text-xs text-navy-400"><Shield className="h-3 w-3" />{({OWNER:'المالك',DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[user.role]}</p></div>
           <div className="flex items-center gap-2">{user.role !== 'OWNER' && currentRole !== 'MANAGER' && !(currentRole === 'DEPUTY' && user.role === 'DEPUTY') && <select aria-label="تغيير الدور" className="input-field !w-auto !py-2" value={user.role} onChange={e=>void changeRole(user,e.target.value as Role)}>{(currentRole==='OWNER'?['DEPUTY','MANAGER','EMPLOYEE']:['MANAGER','EMPLOYEE']).map(r=><option key={r} value={r}>{({DEPUTY:'نائب المالك',MANAGER:'مدير',EMPLOYEE:'موظف'} as Record<string,string>)[r]}</option>)}</select>}
-          {(currentRole === 'OWNER' || currentRole === 'DEPUTY') && ['MANAGER', 'EMPLOYEE'].includes(user.role) && <><button onClick={()=>void changeName(user)} className="rounded-lg border border-teal-500/30 px-3 py-2 text-xs text-teal-300 hover:bg-teal-500/10">تعديل الاسم</button></>}
+          {(currentRole === 'OWNER' || currentRole === 'DEPUTY') && ['MANAGER', 'EMPLOYEE'].includes(user.role) && <button onClick={()=>void changeName(user)} className="rounded-lg border border-teal-500/30 px-3 py-2 text-xs text-teal-300 hover:bg-teal-500/10">تعديل الاسم</button>}
+          {currentRole === 'OWNER' && user.role !== 'OWNER' && <button onClick={()=>void sendPasswordReset(user)} disabled={resettingUserId === user.id || !user.email} className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-300 hover:bg-amber-500/10 disabled:opacity-50"><KeyRound className="h-3 w-3" />{resettingUserId === user.id ? 'جارٍ الإرسال...' : 'إعادة تعيين كلمة المرور'}</button>}
           {user.role !== 'OWNER' && !(currentRole === 'DEPUTY' && user.role === 'DEPUTY') && <button onClick={()=>void removeUser(user)} className="rounded-lg p-2 text-rose-300 hover:bg-rose-500/10" title="حذف الحساب"><Trash2 className="h-4 w-4" /></button>}</div></div>
           {user.role !== 'OWNER' && !(currentRole === 'DEPUTY' && user.role === 'DEPUTY') && <div className="flex flex-wrap gap-x-4 gap-y-2">{allowedPermissions.map(p=><label key={p.id} className="flex items-center gap-2 text-xs text-navy-300"><input type="checkbox" checked={user.permissions.includes(p.id)} onChange={e=>void changePermissions(user,p.id,e.target.checked)} />{p.label}</label>)}</div>}
         </article>)}</div>}
