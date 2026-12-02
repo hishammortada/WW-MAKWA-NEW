@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Loader2, Plus, Save, Trash2, Megaphone, CalendarDays, Eye, EyeOff } from 'lucide-react';
+import { OfferImageUploader } from '@/components/admin/OfferImageUploader';
 
 type Offer = {
   id: string; title: string; subtitle: string | null; description: string | null;
   discount_label: string | null; starts_at: string | null; ends_at: string | null;
-  is_active: boolean; display_order: number;
+  is_active: boolean; display_order: number; image_url: string | null;
 };
-const emptyForm = { title: '', subtitle: '', description: '', discount_label: '', starts_at: '', ends_at: '', is_active: true, display_order: 0 };
+const emptyForm = { title: '', subtitle: '', description: '', discount_label: '', starts_at: '', ends_at: '', is_active: true, display_order: 0, image_url: '' };
 const localDate = (value: string | null) => value ? new Date(value).toISOString().slice(0, 16) : '';
 
 export function OffersTab() {
@@ -30,7 +31,7 @@ export function OffersTab() {
 
   function startEdit(o: Offer) {
     setEditing(o.id);
-    setForm({ title: o.title, subtitle: o.subtitle ?? '', description: o.description ?? '', discount_label: o.discount_label ?? '', starts_at: localDate(o.starts_at), ends_at: localDate(o.ends_at), is_active: o.is_active, display_order: o.display_order });
+    setForm({ title: o.title, subtitle: o.subtitle ?? '', description: o.description ?? '', discount_label: o.discount_label ?? '', starts_at: localDate(o.starts_at), ends_at: localDate(o.ends_at), is_active: o.is_active, display_order: o.display_order, image_url: o.image_url ?? '' });
     setError(''); setNotice('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -43,7 +44,7 @@ export function OffersTab() {
       description: form.description.trim() || null, discount_label: form.discount_label.trim() || null,
       starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
       ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
-      is_active: form.is_active, display_order: Number(form.display_order) || 0,
+      is_active: form.is_active, display_order: Number(form.display_order) || 0, image_url: form.image_url.trim() || null,
     };
     if (payload.starts_at && payload.ends_at && payload.ends_at <= payload.starts_at) {
       setError('تاريخ نهاية العرض يجب أن يكون بعد تاريخ البداية.'); setSaving(false); return;
@@ -84,6 +85,7 @@ export function OffersTab() {
         <label className="text-sm text-navy-300">بداية العرض<input className="input-field mt-1" type="datetime-local" value={form.starts_at} onChange={e=>setForm({...form,starts_at:e.target.value})}/></label>
         <label className="text-sm text-navy-300">نهاية العرض<input className="input-field mt-1" type="datetime-local" value={form.ends_at} onChange={e=>setForm({...form,ends_at:e.target.value})}/></label>
         <label className="text-sm text-navy-300">ترتيب العرض<input className="input-field mt-1" type="number" value={form.display_order} onChange={e=>setForm({...form,display_order:Number(e.target.value)})}/></label>
+        <OfferImageUploader value={form.image_url} onChange={image_url => setForm({...form, image_url})}/>
       </div>
       <label className="flex items-center gap-3 text-sm text-navy-200"><input type="checkbox" checked={form.is_active} onChange={e=>setForm({...form,is_active:e.target.checked})}/> نشر العرض (سيظهر في الموقع خلال الفترة المحددة)</label>
       <div className="flex flex-wrap gap-2"><button disabled={saving} className="btn-primary" type="submit">{saving?<Loader2 className="h-4 w-4 animate-spin"/>:<Save className="h-4 w-4"/>}{saving?'جارٍ الحفظ...':editing?'حفظ التعديلات':'نشر العرض'}</button>{editing&&<button type="button" className="btn-ghost" onClick={reset}>إلغاء التعديل</button>}</div>
@@ -92,7 +94,7 @@ export function OffersTab() {
       <div className="flex items-center justify-between"><h3 className="font-bold text-white">العروض المسجلة</h3><span className="text-xs text-navy-400">{offers.length} عرض</span></div>
       {loading ? <div className="flex justify-center py-8"><Loader2 className="h-7 w-7 animate-spin text-teal-400"/></div> : offers.length===0 ? <div className="card p-8 text-center text-sm text-navy-400">لا توجد عروض بعد. أنشئ أول عرض من النموذج أعلاه.</div> :
         offers.map(o=><article key={o.id} className="card flex flex-wrap items-center justify-between gap-4 p-4">
-          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="font-bold text-white">{o.title}</h4>{o.discount_label&&<span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-extrabold text-amber-300">{o.discount_label}</span>}<span className={`rounded-full px-2 py-1 text-xs ${o.is_active?'bg-teal-500/15 text-teal-300':'bg-navy-800 text-navy-400'}`}>{o.is_active?'مفعّل':'متوقف'}</span></div>{o.subtitle&&<p className="mt-1 text-sm text-navy-300">{o.subtitle}</p>}<p className="mt-2 flex items-center gap-1 text-xs text-navy-500"><CalendarDays className="h-3 w-3"/>{o.starts_at?new Date(o.starts_at).toLocaleString('ar-EG'):'بلا بداية'} — {o.ends_at?new Date(o.ends_at).toLocaleString('ar-EG'):'بلا نهاية'}</p></div>
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="font-bold text-white">{o.title}</h4>{o.discount_label&&<span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-extrabold text-amber-300">{o.discount_label}</span>}<span className={`rounded-full px-2 py-1 text-xs ${o.is_active?'bg-teal-500/15 text-teal-300':'bg-navy-800 text-navy-400'}`}>{o.is_active?'مفعّل':'متوقف'}</span></div>{o.image_url&&<img src={o.image_url} alt={o.title} className="mt-3 h-28 w-full max-w-xs rounded-lg object-cover"/>}{o.subtitle&&<p className="mt-1 text-sm text-navy-300">{o.subtitle}</p>}<p className="mt-2 flex items-center gap-1 text-xs text-navy-500"><CalendarDays className="h-3 w-3"/>{o.starts_at?new Date(o.starts_at).toLocaleString('ar-EG'):'بلا بداية'} — {o.ends_at?new Date(o.ends_at).toLocaleString('ar-EG'):'بلا نهاية'}</p></div>
           <div className="flex items-center gap-2"><button onClick={()=>void toggle(o)} className="btn-ghost !px-3" title={o.is_active?'إيقاف':'تفعيل'}>{o.is_active?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button><button onClick={()=>startEdit(o)} className="btn-ghost !px-3">تعديل</button><button onClick={()=>void remove(o)} className="rounded-lg p-2 text-rose-300 hover:bg-rose-500/10" title="حذف"><Trash2 className="h-4 w-4"/></button></div>
         </article>)
       }
